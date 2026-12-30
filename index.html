@@ -1,0 +1,2088 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Evolúciós Pszichológia – Főcím Vaktérkép</title>
+  <style>
+    :root {
+      --bg: #121417;
+      --surface: #181b21;
+      --surface-2: #222630;
+      --border: #2e3440;
+      --text: #e6e9ef;
+      --text-muted: #9ca3af;
+      --accent: #6366f1;
+      --green: #22c55e;
+      --yellow: #eab308;
+      --amber: #f59e0b;
+      --red: #ef4444;
+    }
+
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: var(--bg);
+      color: var(--text);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    /* Top Toolbar */
+    #toolbar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 50;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 14px;
+      background: rgba(24, 27, 33, 0.92);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.35);
+    }
+
+    .brand {
+      font-weight: 700;
+      font-size: 14px;
+      color: #fff;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-right: 6px;
+      white-space: nowrap;
+    }
+    .brand-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #44b868, #6366f1);
+    }
+
+    .tb-group {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      padding-left: 8px;
+      border-left: 1px solid var(--border);
+    }
+
+    button.tb-btn {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      white-space: nowrap;
+    }
+    button.tb-btn:hover {
+      background: #2f3542;
+      border-color: #4b5563;
+    }
+    button.tb-btn.active {
+      background: var(--accent);
+      border-color: #818cf8;
+      color: #fff;
+    }
+    button.tb-btn.trap-active {
+      background: rgba(245, 158, 11, 0.2);
+      border-color: var(--amber);
+      color: #fcd34d;
+    }
+    button.tb-btn.danger:hover {
+      background: rgba(239, 68, 68, 0.2);
+      border-color: var(--red);
+      color: #fca5a5;
+    }
+
+    #progress-wrap {
+      margin-left: auto;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 12px;
+      color: var(--text-muted);
+      white-space: nowrap;
+    }
+    .progress-bar {
+      width: 120px;
+      height: 8px;
+      background: #2a2f3a;
+      border-radius: 999px;
+      overflow: hidden;
+      display: flex;
+    }
+    .prog-seg { height: 100%; transition: width 0.25s ease; }
+    .prog-good { background: var(--green); }
+    .prog-part { background: var(--yellow); }
+    .prog-miss { background: var(--red); }
+
+    /* Viewport & Canvas */
+    #viewport {
+      position: fixed;
+      inset: 0;
+      top: 52px;
+      overflow: hidden;
+      cursor: grab;
+      background-color: var(--bg);
+      background-image: radial-gradient(rgba(255, 255, 255, 0.08) 1px, transparent 1px);
+      background-size: 28px 28px;
+    }
+    #viewport.grabbing {
+      cursor: grabbing;
+    }
+
+    #world {
+      position: absolute;
+      top: 0;
+      left: 0;
+      transform-origin: 0 0;
+      will-change: transform;
+    }
+
+    #edges-svg {
+      position: absolute;
+      top: 0;
+      left: 0;
+      overflow: visible;
+      pointer-events: none;
+    }
+
+    /* Groups */
+    .canvas-group {
+      position: absolute;
+      border: 2px solid rgba(255, 255, 255, 0.12);
+      border-radius: 16px;
+      background: rgba(255, 255, 255, 0.02);
+      pointer-events: none;
+    }
+    .canvas-group-label {
+      position: absolute;
+      top: -34px;
+      left: 4px;
+      font-size: 22px;
+      font-weight: 700;
+      color: rgba(230, 233, 239, 0.8);
+      background: rgba(18, 20, 23, 0.85);
+      padding: 2px 12px;
+      border-radius: 8px;
+      white-space: nowrap;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    /* Nodes */
+    .canvas-node {
+      position: absolute;
+      border-radius: 10px;
+      border: 2px solid var(--node-color, #4b5563);
+      background-color: #1c2026;
+      color: var(--text);
+      padding: 12px 14px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+      transition: box-shadow 0.15s ease, transform 0.15s ease, opacity 0.2s ease, border-color 0.2s ease;
+    }
+    .canvas-node.study-card {
+      cursor: pointer;
+    }
+    .canvas-node.study-card:hover {
+      box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.45), 0 8px 24px rgba(0, 0, 0, 0.5);
+      z-index: 20;
+    }
+    .canvas-node.anchor-card {
+      border-width: 3px;
+      z-index: 5;
+    }
+    .canvas-node.dimmed {
+      opacity: 0.15;
+    }
+    .canvas-node.trap-highlight {
+      box-shadow: 0 0 0 4px rgba(245, 158, 11, 0.85), 0 0 28px rgba(245, 158, 11, 0.45) !important;
+      animation: trapPulse 1.8s infinite;
+      z-index: 15;
+    }
+    @keyframes trapPulse {
+      0%, 100% { box-shadow: 0 0 0 4px rgba(245, 158, 11, 0.9), 0 0 24px rgba(245, 158, 11, 0.45); }
+      50% { box-shadow: 0 0 0 6px rgba(239, 68, 68, 0.9), 0 0 34px rgba(239, 68, 68, 0.6); }
+    }
+
+    .status-badge {
+      position: absolute;
+      top: 6px;
+      right: 6px;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      font-weight: 700;
+      color: #fff;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.4);
+    }
+    .status-good { background: var(--green); }
+    .status-part { background: var(--yellow); color: #111; }
+    .status-miss { background: var(--red); }
+
+    .node-content {
+      font-size: 14px;
+      line-height: 1.45;
+      overflow-y: auto;
+      word-wrap: break-word;
+    }
+    .node-content h1 { font-size: 19px; margin: 0 0 6px 0; color: #fff; line-height: 1.25; }
+    .node-content h2 { font-size: 16px; margin: 0 0 6px 0; color: #fff; line-height: 1.25; }
+    .node-content h3 { font-size: 15px; margin: 4px 0; color: #f3f4f6; }
+    .node-content h4 { font-size: 14px; margin: 4px 0; color: #f3f4f6; }
+    .node-content h6 { font-size: 13px; margin: 4px 0; color: #d1d5db; }
+    .node-content p { margin: 4px 0; }
+    .node-content ul, .node-content ol { margin: 4px 0; padding-left: 18px; }
+    .node-content li { margin: 2px 0; }
+    .node-content strong { color: #fff; }
+
+    .node-hidden-hardcore {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+      height: 100%;
+      color: rgba(255, 255, 255, 0.55);
+      gap: 6px;
+      user-select: none;
+    }
+    .node-hidden-hardcore .qmark {
+      font-size: 32px;
+      font-weight: 800;
+      opacity: 0.75;
+    }
+    .node-hidden-hardcore .qlabel {
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      opacity: 0.65;
+    }
+
+    .node-hidden-medium {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      height: 100%;
+      gap: 6px;
+    }
+    .node-hidden-medium .m-title {
+      font-size: 16px;
+      font-weight: 700;
+      color: #fff;
+      line-height: 1.3;
+    }
+    .node-hidden-medium .m-sub {
+      font-size: 12px;
+      color: var(--text-muted);
+      font-style: italic;
+    }
+
+    .portrait-card {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      height: 100%;
+      gap: 10px;
+      text-align: center;
+      color: #dbeafe;
+    }
+    .portrait-icon {
+      width: 64px;
+      height: 64px;
+      border-radius: 50%;
+      background: rgba(74, 144, 217, 0.2);
+      border: 2px solid #4a90d9;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 30px;
+    }
+
+    /* Modal */
+    #modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background: rgba(0, 0, 0, 0.72);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    #modal-backdrop.open {
+      display: flex;
+    }
+    #modal {
+      width: 100%;
+      max-width: 680px;
+      max-height: 90vh;
+      overflow-y: auto;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+      padding: 20px 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .modal-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .modal-badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 6px;
+    }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+    }
+    .badge-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+    }
+    .modal-close {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      font-size: 18px;
+      cursor: pointer;
+    }
+    .modal-close:hover { color: #fff; background: #374151; }
+
+    .modal-context {
+      font-size: 12px;
+      color: var(--text-muted);
+      background: rgba(255,255,255,0.03);
+      border-left: 3px solid var(--accent);
+      padding: 8px 12px;
+      border-radius: 0 8px 8px 0;
+    }
+
+    #user-answer {
+      width: 100%;
+      min-height: 78px;
+      background: #12151a;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-family: inherit;
+      font-size: 14px;
+      resize: vertical;
+    }
+    #user-answer:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+
+    .hint-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .btn {
+      padding: 8px 14px;
+      border-radius: 9px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      transition: all 0.15s ease;
+    }
+    .btn:hover { background: #323949; }
+    .btn-hint {
+      background: rgba(234, 179, 8, 0.12);
+      border-color: rgba(234, 179, 8, 0.45);
+      color: #fde047;
+    }
+    .btn-hint:hover { background: rgba(234, 179, 8, 0.22); }
+    .btn-primary {
+      background: var(--accent);
+      border-color: #818cf8;
+      color: #fff;
+      margin-left: auto;
+    }
+    .btn-primary:hover { background: #4f46e5; }
+
+    .hint-box {
+      display: none;
+      background: rgba(234, 179, 8, 0.08);
+      border: 1px solid rgba(234, 179, 8, 0.35);
+      border-radius: 10px;
+      padding: 10px 14px;
+      font-size: 13px;
+      line-height: 1.5;
+      color: #fef3c7;
+    }
+    .hint-box.open { display: block; }
+    .chip-wrap {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 6px;
+    }
+    .chip {
+      background: rgba(255, 255, 255, 0.1);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      border-radius: 6px;
+      padding: 2px 8px;
+      font-size: 12px;
+      color: #fff;
+    }
+
+    #solution-box {
+      display: none;
+      background: #141820;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px 16px;
+      font-size: 14px;
+      line-height: 1.55;
+    }
+    #solution-box.open { display: block; }
+    #solution-box h1, #solution-box h2, #solution-box h3 { margin-top: 0; color: #fff; }
+    #solution-box ul { padding-left: 20px; margin: 6px 0; }
+    #solution-box strong { color: #fde68a; }
+
+    .assess-row {
+      display: none;
+      gap: 8px;
+      justify-content: flex-end;
+      border-top: 1px solid var(--border);
+      padding-top: 12px;
+    }
+    .assess-row.open { display: flex; }
+    .btn-good { background: rgba(34, 197, 94, 0.16); border-color: var(--green); color: #86efac; }
+    .btn-good:hover { background: rgba(34, 197, 94, 0.28); }
+    .btn-part { background: rgba(234, 179, 8, 0.16); border-color: var(--yellow); color: #fde047; }
+    .btn-part:hover { background: rgba(234, 179, 8, 0.28); }
+    .btn-miss { background: rgba(239, 68, 68, 0.16); border-color: var(--red); color: #fca5a5; }
+    .btn-miss:hover { background: rgba(239, 68, 68, 0.28); }
+
+    /* Reset confirm toast/inline */
+    #reset-bar {
+      position: fixed;
+      bottom: 18px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 120;
+      background: #1f2430;
+      border: 1px solid var(--red);
+      border-radius: 12px;
+      padding: 10px 16px;
+      display: none;
+      align-items: center;
+      gap: 12px;
+      box-shadow: 0 12px 30px rgba(0,0,0,0.6);
+      font-size: 13px;
+    }
+    #reset-bar.open { display: flex; }
+
+    /* Co-op room bar & lock tags */
+    .coop-controls {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding-left: 8px;
+      border-left: 1px solid var(--border);
+    }
+    .coop-input {
+      width: 96px;
+      background: #12151a;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 5px 8px;
+      font-size: 12px;
+      font-family: inherit;
+    }
+    .coop-input:focus { outline: none; border-color: var(--accent); }
+    .coop-pill {
+      font-size: 11px;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: rgba(99, 102, 241, 0.16);
+      border: 1px solid rgba(129, 140, 248, 0.45);
+      color: #c7d2fe;
+      white-space: nowrap;
+    }
+    .node-lock-tag {
+      position: absolute;
+      bottom: 6px;
+      left: 8px;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: rgba(99, 102, 241, 0.9);
+      color: #fff;
+      pointer-events: none;
+    }
+    .node-solver-tag {
+      position: absolute;
+      bottom: 6px;
+      right: 8px;
+      font-size: 10px;
+      color: #86efac;
+      background: rgba(18, 20, 23, 0.85);
+      padding: 1px 6px;
+      border-radius: 6px;
+      pointer-events: none;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Top Toolbar -->
+  <header id="toolbar">
+    <div class="brand">
+      <span class="brand-dot"></span>
+      <span>Evolúciós Pszichológia Vaktérkép</span>
+    </div>
+
+    <div class="tb-group">
+      <button class="tb-btn" id="btn-zoom-in" title="Nagyítás">＋</button>
+      <button class="tb-btn" id="btn-zoom-out" title="Kicsinyítés">－</button>
+      <button class="tb-btn" id="btn-reset-view" title="Teljes térkép">⟲ Nézet alaphelyzetbe</button>
+    </div>
+
+    <div class="tb-group">
+      <button class="tb-btn danger" id="btn-reset-progress">Visszaállítás</button>
+    </div>
+
+    <div class="coop-controls" title="Azonos böngészőben/eszközön BroadcastChannel-lel azonnal szinkronizál; külső gépekhez kösd be a roomAdapter-t.">
+      <input type="text" id="coop-name" class="coop-input" placeholder="Neved" maxlength="16" />
+      <input type="text" id="coop-room" class="coop-input" placeholder="Szobakód" maxlength="16" />
+      <button class="tb-btn" id="btn-coop-join">Co-op</button>
+      <span class="coop-pill" id="coop-status">Helyi</span>
+    </div>
+
+    <div id="progress-wrap">
+      <span id="progress-text">Kész: 0 / 0 kártya</span>
+      <div class="progress-bar">
+        <div class="prog-seg prog-good" id="prog-good" style="width:0%"></div>
+        <div class="prog-seg prog-miss" id="prog-miss" style="width:0%"></div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Interactive Pan/Zoom Viewport -->
+  <div id="viewport">
+    <div id="world">
+      <svg id="edges-svg"></svg>
+      <div id="groups-layer"></div>
+      <div id="nodes-layer"></div>
+    </div>
+  </div>
+
+  <!-- Study Modal -->
+  <div id="modal-backdrop">
+    <div id="modal">
+      <div class="modal-header">
+        <div>
+          <div id="modal-title" style="font-size:18px;font-weight:700;color:#fff;">Mi ennek a kártyának a főcíme?</div>
+        </div>
+        <button class="modal-close" id="modal-close" title="Bezárás">×</button>
+      </div>
+
+      <div style="display:flex;gap:8px;align-items:center;">
+        <input type="text" id="user-answer" placeholder="Írd be a kártya főcímét..." autocomplete="off" style="flex:1;background:#12151a;color:var(--text);border:1px solid var(--border);border-radius:10px;padding:12px 14px;font-family:inherit;font-size:15px;" />
+        <button class="btn btn-primary" id="btn-check-answer" style="margin-left:0;padding:12px 16px;">Ellenőrzés</button>
+      </div>
+
+      <div id="check-feedback" style="display:none;padding:10px 14px;border-radius:10px;font-size:13px;font-weight:600;"></div>
+
+      <div class="hint-actions">
+        <button class="btn btn-hint" id="btn-hint-1">💡 1. Tipp (Rávezető)</button>
+        <button class="btn btn-hint" id="btn-hint-2">🔑 2. Tipp (Kulcsszavak)</button>
+        <button class="btn" id="btn-show-solution" style="margin-left:auto;">👁 Megoldás mutatása</button>
+      </div>
+
+      <div class="hint-box" id="hint-box-1"></div>
+      <div class="hint-box" id="hint-box-2"></div>
+      <div id="solution-box"></div>
+
+      <div class="assess-row" id="assess-row">
+        <span style="margin-right:auto;align-self:center;font-size:12px;color:var(--text-muted);">Önértékelés:</span>
+        <button class="btn btn-good" data-rate="good">✓ Tudtam</button>
+        <button class="btn btn-part" data-rate="part">~ Részben</button>
+        <button class="btn btn-miss" data-rate="miss">✗ Nem tudtam</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Non-blocking Reset Confirmation Bar -->
+  <div id="reset-bar">
+    <span>Biztosan törlöd az összes mentett eredményt?</span>
+    <button class="btn btn-miss" id="btn-confirm-reset">Igen, törlés</button>
+    <button class="btn" id="btn-cancel-reset">Mégse</button>
+  </div>
+
+  <script>
+    // Embedded Obsidian Canvas Data (!Evopszicho_terkep_javitott.canvas)
+    const CANVAS_DATA = {
+      "nodes":[
+        {"id":"6411f4ddb89a850c","type":"group","x":-7420,"y":-5160,"width":7169,"height":9394,"label":"1.blokk -- Alapok-történeti áttekintés"},
+        {"id":"b0a54d3f0a0b32d3","type":"group","x":-129,"y":-9200,"width":7075,"height":6918,"label":"4. blokk – Elme"},
+        {"id":"fd0b84baabe484a1","type":"group","x":160,"y":-2200,"width":4442,"height":4920,"label":"2.blokk Altruizmus és társasstratégiák"},
+        {"id":"baa299bb4b9c9de5","type":"group","x":4737,"y":-2014,"width":4417,"height":4326,"label":"3.blokk Csoportlét és dominancia"},
+        {"id":"1c06336199af9385","type":"group","x":160,"y":2720,"width":460,"height":346,"label":"Szín"},
+        {"id":"86d42094b69b7212","type":"text","text":"## **Kognitív modulok & darwini algoritmusok**\nAz elme **területspecifikus modulokból** áll („svájci bicska” – Cosmides & Tooby).\n• Gyorsabbak, mint a terület-általános mechanizmusok.\n• Csak a releváns kulcsingereket dolgozzák fel.\n• Főleg **interperszonális kapcsolatokra** épülnek (társas csere, kötődés, párválasztás).","x":-1637,"y":-3162,"width":443,"height":260,"color":"2"},
+        {"id":"3a3645d6109b5c07","type":"text","text":"## **Kísérletek és tesztek**\nLaboratóriumi és online vizsgálatok (pl. *Wason-teszt*, *mentális elforgatás*).","x":-1904,"y":-1981,"width":250,"height":187,"color":"#d90de7"},
+        {"id":"d64f2c8474b9b00d","type":"text","text":"## **EEA (Pleisztocén) & modern környezet**\nTörténelmünk **99%-a** vadászó-gyűjtögető közegben zajlott.\n• A neolitikus forradalom (**10–12 ezer éve**) óta a kultúra túl gyorsan változik a genetikához képest.\n• Az ősi programok **leváltak a reproduktív következményekről**, de ma is hatnak (kanalizálják a tanulást).","x":-1446,"y":-2548,"width":363,"height":291,"color":"2"},
+        {"id":"315516724d12ba68","type":"text","text":"## **Nemi különbségek a téri észlelésben és memóriában**\n- **Férfiak:** Jobb térészlelés, mentális rotáció és navigáció (hippocampus, parietális kéreg, jobb féltekei dominancia). Evolúciós ok: tradicionális munkamegosztás (vadászat, portyák).\n- **Nők:** Jobb tárgy- és helymemória (**60–70%-kal** pontosabb felidézés), magasabb verbális fluencia és nonverbális dekódolás. Evolúciós ok: gyűjtögetés és csecsemőgondozás.\n- **Patológiai diszparitás:** Fiúknál **5-ször gyakoribb** a dyslexia, a beszédfejlődési elmaradás és az autizmus spektrum zavar (lassabb maturáció, magzati tesztoszteronhatás).\n- A nemi különbségek egy részéért természetesen a kultúra és a szocializáció is felelős, de az evolúciós programok kanalizálják a tanulást.","x":-1619,"y":-2033,"width":520,"height":404,"color":"6"},
+        {"id":"9577b40df57611ed","type":"text","text":"## **Epigenezis & Maturáció**\n- **Epigenezis:** a gének és a környezet kölcsönhatása (*DNS, hormonok, idegrendszer, tanulás*) — a gének *probabilisztikus* viselkedési tendenciákat adnak, amelyek kanalizálják az egyedfejlődést.\n- **Maturáció:** az érzékszervi és motorikus központok érési folyamata, amely **minden viselkedés előfeltétele** (pl. kígyófóbia csak **~30 hónapos kor** után jelenik meg).\n- **Tanulás:** környezeti információ feldolgozása veleszületett programok alapján.","x":-2236,"y":-3885,"width":471,"height":315,"color":"2"},
+        {"id":"e8058f2a367a88e3","type":"text","text":" ## **LeDoux-modell:**\n veszélyes ingerek (pl. kígyó) két pályán futnak a talamuszból az amygdalába ","x":-2139,"y":-4379,"width":277,"height":209,"color":"2"},
+        {"id":"a239356bbf4221b0","type":"text","text":"## Lassabb látókérgi pálya: \nVizuális kérgen keresztül. Segít a reakciók finomításában","x":-1913,"y":-4639,"width":379,"height":139,"color":"3"},
+        {"id":"b20fbddfb923f59d","type":"text","text":"## **Tanulás és genetikai kanalizáció:** \nRézuszmajmok kondicionálása (kígyó vs. virág) – veleszületett készültség és szelektív tanulás. A gének nem merev kimenetelt, hanem valószínűsített magatartási tendenciákat írnak elő az idegrendszeri organizáción keresztül, kölcsönhatásban a kulturális hatásokkal.","x":-2203,"y":-5099,"width":438,"height":360,"color":"6"},
+        {"id":"1ee99407de00d039","type":"text","text":"## **Hiányosság**","x":180,"y":2822,"width":250,"height":32,"color":"#442210"},
+        {"id":"124247c303881388","type":"text","text":"# **Evolúciós pszichológia (Kognitív megközelítés)**\n- Milyen „beépített programok” (modulok) futnak az agyunkban?\nAz emberi elmét és gondolkodási szabályait a természetes szelekció által létrehozott **információfeldolgozó rendszerként** értelmezi, amely a gének és a viselkedés *közé* ékelődve segíti az adaptációs problémák megoldását.\n","x":-2732,"y":-2797,"width":385,"height":306,"color":"4"},
+        {"id":"249e6203297b8574","type":"text","text":" ## **Félelem-modul és genetikai kanalizáció**","x":-2251,"y":-4059,"width":501,"height":50,"color":"2"},
+        {"id":"26d9987812f709b3","type":"text","text":"## **Alapelvek**","x":180,"y":2790,"width":250,"height":32,"color":"2"},
+        {"id":"a405a956fa73c697","type":"text","text":"## **Módszerek**","x":180,"y":2982,"width":250,"height":32,"color":"#820e91"},
+        {"id":"d3dc4ab9bc1e962c","type":"text","text":"## **Jelenségek**","x":180,"y":3014,"width":250,"height":32,"color":"#3c135f"},
+        {"id":"7509a72596c6659f","type":"text","text":"## **Folyamatosság elve (fokozatosság)**\nAz evolúció lépésről lépésre, kumulatívan zajlik (NEM ugrásszerűen). A fajok között *mennyiségi*, nem minőségi különbségek vannak.","x":-1512,"y":2546,"width":269,"height":226,"color":"2"},
+        {"id":"e50b2a4545d3625d","type":"text","text":"# **Szín magyarázat**","x":180,"y":2740,"width":307,"height":50},
+        {"id":"02d08117c9c11c20","type":"text","text":"# ** START**","x":-1728,"y":2053,"width":149,"height":50,"color":"1"},
+        {"id":"0ff92115f65c337c","type":"text","text":"# **Darwinizmus (1859–1872)**\nA fajok és a viselkedés alapvonásai a **természetes szelekció** útján, **fokozatos, kumulatív** változásokkal alakultak ki (NEM ugrásszerűen!). Az ember ugyanazoknak az evolúciós törvényeknek van alávetve, mint az állatvilág. *(Hiányossága: még nem ismerte a genetikát.)*","x":-1728,"y":2102,"width":432,"height":234,"color":"4"},
+        {"id":"d9db2e98cc28e5df","type":"text","text":"## **Érzelmek univerzalitása (1872)**\nAz alapérzelmek arckifejezései veleszületettek és kultúrafüggetlenek (főemlősöktől örökölt sémák).\n**Bizonyítékok:** Ekman kultúraközi vizsgálatai, siket-vak gyerekek, csimpánzok mosolya/nevetése.","x":-2155,"y":2251,"width":293,"height":274,"color":"2"},
+        {"id":"7b9ff6ae268a6166","type":"text","text":"# **individuális szelekció**\nBár a XX. század közepén nagy sikereket ért el, az önzetlenség (altruizmus) és az együttműködés jelenségeit (pl. vészjelző énekesmadár, védelmező pávián, árvákat szoptató elefánt) az individuális szelekció klasszikus keretében még nem tudta megmagyarázni — ezt a rést töltötte be később William Hamilton (1964) a rokonszelekció elméletével","x":-1161,"y":1062,"width":346,"height":295,"color":"#57250f"},
+        {"id":"1b86800ed6dfb95a","type":"text","text":"# **fajspecifikus tanulási programok** \nEgy adott fajra jellemző, „beépített” tanulási képességek és hajlamok készlete, amely a klasszikus behaviorizmus univerzális tanulási törvényeivel áll szemben","x":-3614,"y":1216,"width":514,"height":144,"color":"2"},
+        {"id":"7510802f925713f0","type":"text","text":"#### **Gének közötti szelekció (gén-szelekcionista modell)**\nEz azt mondja ki, hogy a természetes szelekció végső soron **milyen szinten** zajlik (nem a fajok vagy csoportok, hanem a különböző génváltozatok / allélok között, amelyek versengenek a következő generációkba való továbbörökítésért)","x":-1990,"y":1156,"width":315,"height":271,"color":"2"},
+        {"id":"e7831ed04d036dbf","type":"text","text":"# **Neodarwinizmus (Modern Szintézis)**","x":-1542,"y":1442,"width":282,"height":102,"color":"4"},
+        {"id":"f8453cfb0ef7e811","type":"text","text":"# **Etológia alapfogalmai**","x":-3501,"y":1472,"width":331,"height":50,"color":"2"},
+        {"id":"8853c9473ef9b16c","type":"text","text":"# **Etológia (XX. sz. 30-as évei)**\n\nSzakítás a behaviorista felfogással; a viselkedést **filogenetikai adaptációnak** fogják fel, a tanulás **fajspecifikus képességekre** épül.","x":-2778,"y":1464,"width":495,"height":144,"color":"#44ff00"},
+        {"id":"8750d6a1f1806f74","type":"text","text":"# **bizonyíték**\nIzraeli kibucok (Shepher 1983): A szoros közelségben együtt felnövő, nem-rokon gyerekek felnőttként szinte sosem házasodnak össze egymással — a ritka kivételek 6 éves koruk után kerültek a közösségbe (túl a kritikus perióduson)\n.\nTajvani gyermekházasságok (Wolf 1976): A születés után a vőlegény családjához adott, együtt nevelkedő jegyespároknál 30–40%-kal kevesebb gyerek születik, és 3-szor gyakoribb a válás, illetve gyakoribb a házasságtörés\n.\nSzeparált testvérek (Bevc és Silverman 1993, 2000): A vérfertőző nemi viszonyt folytató testvérek gyerekkorukban több mint 10-szer gyakrabban éltek egymástól külön (>1 év szeparáció az első 6 évben), 80%-uk pedig 3 éves koráig nem is találkozott\n.\nSzülő–utód kapcsolat (Seto et al. 1999): A vérfertőző apák korábban több időt voltak távol családjuktól és kevesebbet gondoztak; a mostohaapák gyakran a kritikus periódus után találkoznak mostohalányukkal\n.","x":-5727,"y":1523,"width":660,"height":430,"color":"6"},
+        {"id":"5dee3a2b13532a5c","type":"text","text":"# **bizonyíték**\n\n**Bereczkei et al. 2002**\nÖrökbefogadási vizsgálatok igazolták, hogy a gyermekek felnőttként a nem-biológiai nevelőszülőre hasonlító párt választanak, és minél szorosabb volt a szülő–gyerek kötődés (kevesebb elutasítás), annál erősebb a hasonlóság","x":-5567,"y":1218,"width":415,"height":260,"color":"6"},
+        {"id":"f2f3db359f721877","type":"text","text":"# **Szexuális imprinting (homogámia alapja)**\nAz élet első 6–8 éve\nA gyermek internalizálja az ellentétes nemű (akár nevelő- vagy mostoha-) szülő fenotípusát, és felnőttként hozzá hasonló hosszú távú partnert választ.\nA homogámia (hasonlósági alapon történő párválasztás) fenntartása.\n⚠️ **Vizsgacsapda:** Nem freudi Ödipusz-komplexus! A párválasztási imprinting korai tanulási/bevésődési folyamat, nem genetikai determinizmus vagy elfojtott vágy.","x":-4906,"y":1281,"width":600,"height":242,"color":"3"},
+        {"id":"a65280080d5cb5e1","type":"text","text":"# **imprinting (bevésődés)**\n**genetikailag kanalizált tanulási mechanizmus**, amely egy **kritikus (szenzitív) periódus** során gyors, tartós kötődést vagy preferenciát alakít ki.\n","x":-4111,"y":1327,"width":425,"height":145,"color":"2"},
+        {"id":"fe5f32b6dd1c5220","type":"text","text":"#### **Irányító szelekció**\naz átlagtól eltérő irányba tolja a populációt *(pl. Kerguelen-szigeti szárny nélküli legyek)*.","x":-1633,"y":1044,"width":293,"height":139,"color":"2"},
+        {"id":"8a418512502f8306","type":"text","text":"állatból emberbe átvezetve ","x":-2839,"y":1003,"width":199,"height":59,"color":"4"},
+        {"id":"34c0f487b63ec96b","type":"text","text":"## **Az EP korlátai / kritikái**\n• Túl elméleti maradhat valós viselkedésmérés nélkül.\n• Léteznek **területáltalános mechanizmusok** is (az „erős” modularitás túlzás).\n• **Steven Mithen (1996):** *Fluid elme* – a hominid evolúció a modularizáció és **demodularizáció** váltakozása (*Homo sapiens sapiens*: átjárható domének, szimbólumalkotás).\n• **Thiessen:** A szigorú modularitás nehezen magyarázza a komplex gondolkodást és a rugalmas szociális válaszokat.\n• A modern társadalomban is létezhet adaptív viselkedés (→ *evolúciós antropológia*).","x":-1021,"y":-2866,"width":482,"height":318,"color":"#481f0a"},
+        {"id":"7aaaa94ed944dba1","type":"text","text":"## **Wason-teszt és a társas szerződés**\n- **A feladat:** Egy feltételes szabály (_„ha P, akkor Q”_) megszegésének ellenőrzése 4 kártyával. Logikailag a **`P` és `nem-Q`** kártyát kell megfordítani.\n- **Eredmények:**\n  - Absztrakt, leíró szabálynál (pl. _„Ha D, akkor 3”_): csak **10–25%** találja el (megerősítési torzítás).\n  - Társas szerződésként / csalókeresésként (pl. _„Ha elfogadod a hasznot, meg kell fizetned az árat”_): **65–80%** helyes válasz.\n  - **Státushatás:** Magas státuszú szabályszegés detektálása **64%**, alacsony státuszú **18%**.\n- **Következtetés:** Nem absztrakt formális logika, hanem **tartalomfüggő, területspecifikus csalókereső algoritmus** működik (neurobiológia: kétoldali amygdala + VMPFC).","x":-1021,"y":-2282,"width":513,"height":451,"color":"6"},
+        {"id":"3fada29c4590ce7a","type":"text","text":"### ** Idegenektől való félelem**\n\n### **Kezdete és kritikus periódusa**\n\n* **6–8 hónapos** kortól indul, amikor a csecsemő már el tud mászni az anyjától, és arcvonások alapján megkülönbözteti az idegeneket a rokonoktól.\n\n### **Szűk kritikus periódusa**\n\n* **6–15 hónap** (a második évben éri el a csúcsát, **8–24 hó** között).\n\n#### **Kulcsingere és tanulási függetlensége**\n\n* A felnőtt bámuló szeme, a gyermekre szegeződő tekintete; egyetlen kultúrában sem tanítják, és nem függ az idegenekkel kapcsolatos korábbi kellemetlen tapasztalatoktól (**I. Marks 1987**, **M. Konner 1991**).\n\n#### **Univerzális mozdulatminta (Eibl-Eibesfeldt 1989)**\n\n* Félelem megjelenése az arcon, fej elfordítása, szem lehunyása, anya takarásába menekülés (további közeledés esetén élénk tiltakozás, pánik, kétségbeesett sírás).\n\n#### **Proximatív mechanizmus – arousal szabályozás (Stevenson-Hinde 1991)**\n\n* Idegen jelenléte → pulzusemelkedés → tekintet elfordítása (stressz alóli kivonás) → szívritmus visszaállása az alapszintre → visszanézés.\n\n#### **Ultimatív oka** (szociálbiológiai/evolúciós antropológiai megfigyelés)\n\n* Menekülés a veszélyt jelentő idegen felnőttek (pl. kölyökgyilkos hímek – **S. Hrdy 1999**) elől abban az életkorban, amikor a gyerek már el tud távolodni az anyjától.\n* Az ache indiánoknál az első 3 év gyermekkori halálozásainak **25–30%-át** idegen felnőttek (mostohaapák, szomszédos törzsek portyái – **Hill és Hurtado 1996**) okozzák.","x":-7360,"y":76,"width":1200,"height":816,"color":"6"},
+        {"id":"961f08e31a8df92d","type":"text","text":"### Emberszabású főemlősök magatartásának kutatása","x":-4556,"y":420,"width":306,"height":64,"color":"#e100ff"},
+        {"id":"b72d209ca282a47c","type":"text","text":"## Félelem-modul\n","x":-5238,"y":-59,"width":208,"height":50,"color":"#7805d7"},
+        {"id":"9b1ba6eece253559","type":"text","text":"#### **Nem redukcionizmus**\nAz evolúciós elemzés nem eltörli vagy helyettesíti a pszichológiai, élettani és társadalmi szintű magyarázatokat, hanem egybeépül velük","x":-4450,"y":-1345,"width":343,"height":221,"color":"2"},
+        {"id":"bf49028f16d1a569","type":"text","text":"## Csecsemő bal karon tartása\n\n### **Kezdete és elterjedtsége**\n\n* A születést követő karon hordás időszakában figyelhető meg; az anyák **80–85%-a** a bal karján tartja csecsemőjét (minden kultúrában és a régebbi korok modell után készült madonnafestményein is ez az uralkodó pozíció).\n\n#### **Kulcsingere és tanulási függetlensége**\n\n* Univerzális preferencia, amely a kezességtől független: a **balkezes** anyák **75–85%-a** szintén a bal karján hordja gyermekét (**Turnbull et al. 1995** – ez cáfolja a „szabad jobb kéz” hipotézist).\n* Az újszülöttek születésüknél fogva kb. **80%-ban** kissé jobbra fordítják a fejüket a középvonalból (**Rönquist és Hopkins 1998**).\n\n#### **Univerzális mozdulatminta és evidenciák**\n\n* A csecsemő az anya beavatkozása nélkül is többnyire annak bal oldalára hajtja a fejét.\n* A fejüket jobbra fordító csecsemők **75%-át** bal oldalon, míg a balra fordító csecsemők **80%-át** jobb oldalon hordták az anyák.\n\n#### **Proximatív mechanizmus**\n\n* **1\\. Anyai szívhang-imprinting (L. Salk 1973):** A magzat már az anyaméhben imprintálódik a normális anyai szívverésre (**72/perc**); a normális szívverés felvétele megnyugtatja a babát, míg a gyorsított lejátszás félelmet vált ki.\n* **2\\. A csecsemő aktív fejelfordítása (Rönquist és Hopkins 1998):** Az újszülött veleszületett fejelfordítási preferenciája irányítja az anya tartását.\n* **3\\. Jobb agyféltekei érzelmi szabályozás (Manning és Chamberlain 1991):** Az arckifejezések érzelmi szabályozása a jobb féltekéhez kötött, így bal felől az anya árnyaltabban fejez ki érzelmeket és jobban érti a baba jelzéseit *(a kísérleti eredmények ellentmondásosak – Lucas et al. 1993)*.\n\n#### **Ultimatív oka**\n\n* Az iparosodást megelőző környezetben növelte a gyermek korai túlélési esélyeit és megelégedettségét az anya testén: a megfelelő oldalon tartott babákkal az anyák gyakoribb és intenzívebb **szemkontaktust** tartanak, korábban kezdik el a **szoptatást**, ami elősegíti a későbbi **súlygyarapodást** (**W. Trevathan 1987**).","x":-7360,"y":-744,"width":1200,"height":809,"color":"6"},
+        {"id":"394a4cb143e98105","type":"text","text":"### **Alapelvek**","x":-4432,"y":-263,"width":152,"height":52,"color":"2"},
+        {"id":"27e4b22748bc46df","type":"text","text":"##  Csecsemő bal karon tartása","x":-5530,"y":4,"width":266,"height":79,"color":"#7805d7"},
+        {"id":"82ae37f74b753b02","type":"text","text":"### Jelenségkörök","x":-5114,"y":83,"width":233,"height":53,"color":"#7805d7"},
+        {"id":"2c7336144e3d109a","type":"text","text":"### ** Idegenektől való félelem**","x":-5647,"y":128,"width":300,"height":50,"color":"#7805d7"},
+        {"id":"165c751d4d5201a1","type":"text","text":"### Kommunikációs jelzések és üdvözlési rituálék","x":-5497,"y":233,"width":299,"height":64,"color":"#7805d7"},
+        {"id":"1bc0e2582da7c4ce","type":"text","text":"# **Szociobiológia (70-es évek)**\n###### -Fő vizsgálati egysége:  Szociális és kulturális intézmények.\nszámos szociális viselkedésformát és kulturális szokást (rokoni kapcsolatok, nemi szerepek, vérfertőzés) biológiai adaptációként értelmezett, amelyek az egyének genetikai reprodukciója szempontjából előnyösek voltak","x":-3360,"y":-1478,"width":408,"height":265,"color":"4"},
+        {"id":"f8804b6bbf8fb73c","type":"text","text":"## **Kérdőívek**\nFőleg modern társadalmakban mérik a kognitív sémákat és preferenciákat.","x":-2153,"y":-2182,"width":250,"height":192,"color":"#d90de7"},
+        {"id":"8684753587ebb331","type":"text","text":"## **alapjaira épül**","x":-3271,"y":-1014,"width":233,"height":60,"color":"4"},
+        {"id":"69fd22520bfc9d71","type":"file","file":"Ireneus Eibl-Eibesfeldt.jpg","x":-2851,"y":-263,"width":291,"height":399,"color":"5"},
+        {"id":"3d262561a413b985","type":"text","text":"### Viselkedési ritualizáció\nEgy eredetileg konkrét, adaptív viselkedés vagy védekező reakció (pl. szem védelme támadásnál → szemöldökráncolás, m. corrugator; látótér növelése → m. frontalis) leegyszerűsödik, és jelzésszerű, kommunikatív szerepre tesz szert","x":-4870,"y":-658,"width":300,"height":289,"color":"2"},
+        {"id":"0510261e3d1279e7","type":"text","text":"### Motoros minták szuperpozíciójának elve (K. Lorenz)\nEllentétes irányú érzelmek és motivációk (pl. fenyegetés + békítő szándék; félelem + barátkozás) egyidejű kombinációja az arcon és a viselkedésben (kb. 20–30 elemi motoros minta kombinálódik)","x":-4506,"y":-658,"width":300,"height":289,"color":"2"},
+        {"id":"06ffd99524bc8cbe","type":"file","file":"Konrad Lorenz.png","x":-4107,"y":-622,"width":157,"height":217,"color":"5"},
+        {"id":"9634e0d4db7ba700","type":"text","text":" Konrad Lorenz","x":-4107,"y":-405,"width":159,"height":27,"color":"5"},
+        {"id":"05b15c6293557bd5","type":"text","text":"#### **A kultúra felfogása (R. Alexander 1979)**\nA kultúra intézményei az egyének genetikai érdekeinek puszta manifesztációi, a gének elterjedésének eszközei („túlélőgépei”)","x":-4107,"y":-1107,"width":251,"height":247,"color":"2"},
+        {"id":"c04e087c23467120","type":"text","text":"## Gyors kéreg alatti pálya: \nThalamusból amygdalába. Egyfajta tudatosság előtti ösztönös","x":-2483,"y":-4639,"width":420,"height":139,"color":"3"},
+        {"id":"a69e3ff4d9e2405f","type":"text","text":"## **Integratív elméleti keret**\nEgyesíti az\n**Evolúciós pszichológia** (területspecifikus mentális algoritmusok, pleisztocén EEA) **+** **Evolúciós antropológia** (kondicionális stratégiák, bármely környezet).","x":-3436,"y":-4974,"width":366,"height":198,"color":"4"},
+        {"id":"9d2232b9f462f4df","type":"text","text":"# **Ireneus Eibl-Eibesfeldt**","x":-2874,"y":142,"width":337,"height":63,"color":"5"},
+        {"id":"5648759e012c49b6","type":"text","text":" # **Humán etológia (60-as évek)**\n \n  ###### -Fő vizsgálati egysége: Fajspecifikus, öröklött és kanalizált viselkedési repertoár \n emberi természet mélystruktúrája = **adaptív funkciók / funkcionális ekvivalens** (kultúránként változatos, felszíni formájukban eltérő viselkedési megnyilvánulások, amelyek ugyanazt az evolúciós funkciót hordozzák)","x":-3359,"y":41,"width":410,"height":265,"color":"#11ff00"},
+        {"id":"e516118920425c17","type":"text","text":"#### **Az emberi természet mélystruktúrája**\nTörténelmi kortól és társadalmi berendezkedéstől nagyrészt független, univerzális magatartáselemek („univerzálék”), amelyek meghatározott módon szervezik meg a környezetre adott válaszokat\n\naz adaptív funkció (funkcionális ekvivalencia) szintje.","x":-4306,"y":67,"width":401,"height":253,"color":"2"},
+        {"id":"5187996f9649ec30","type":"text","text":"## **Evolúciós algoritmusok = Fenotípusos designok**\n• A természetes szelekció nem közvetlenül a viselkedésre, hanem a mögötte álló **információ-feldolgozó mechanizmusokra** (*mentális/evolúciós algoritmusokra*) hat.\n• **Fenotípusos terv (design):** a környezeti kihívásokra válaszul kialakult, adaptív kognitív struktúra — az a működő „tervrajz”, amely meghatározza az észlelést, a döntéshozatalt és a viselkedést.\n• *Példa:* a párválasztási preferenciák vagy a félelemmodul.","x":-4180,"y":-5042,"width":608,"height":266,"color":"2"},
+        {"id":"1eac8de9ef7ecae4","type":"text","text":"## **Madárének fejlődése (Peter Marler, 1990)**\nKlasszikus etológiai példa a **fajspecifikus tanulási programokra** (veleszületett és tanult elemek összjátéka):\n1. **Veleszületett nyers minta:** öröklött hallási sablon.\n2. **Összehasonlítás:** a fióka a saját hangadását a *fajtársai énekéhez* méri.\n3. **Motoros finomítás:** a *tesztoszteron* hatására gyakorlással tökéletesíti az énekét.\n⚠️ *Vizsgacsapda:* A madárének **NEM** kizárólag tanult, és **NEM** is teljesen merev öröklött minta!","x":-3874,"y":720,"width":435,"height":357,"color":"6"},
+        {"id":"2196220083b90b1f","type":"text","text":"#### **Az elme figyelmen kívül hagyása** \nA szociobiológusok első nemzedéke kihagyta az elemzés pszichológiai szintjeit, és nem vizsgálta az elme közvetítő szerepét a gének–környezet–viselkedés rendszerében — közvetlenül ugrottak a genetikai késztetésektől a társas viselkedéshez","x":-3820,"y":-1124,"width":301,"height":295,"color":"#5e2608"},
+        {"id":"409d76c16dd1463b","type":"text","text":"## **Fessler (2002): Terhességi rosszullét**\nAz adaptacionizmus klasszikus példája (első trimeszteres táplálékaverzió, főleg húsra).\n- **Funkciója:** az **embrió védelme** a toxinoktól és patogénektől a szervfejlődés kritikus időszakában.\n⚠️ **Vizsgacsapda:** **NEM** az anyát, hanem az embriót védi!","x":-3960,"y":-2220,"width":350,"height":316,"color":"6"},
+        {"id":"f2674d3ba6291ff2","type":"text","text":"#### **Adaptácionizmus**\nAz emberi anatómiai struktúrák, élettani folyamatok és pszichológiai/viselkedési mechanizmusok azért alakultak ki, mert a humán evolúció során felmerülő adaptációs problémákra (a természeti környezet és a társas élettér kihívásaira) adtak olyan válaszokat, amelyek növelték őseink túlélési és szaporodási esélyeit ","x":-3720,"y":-1820,"width":325,"height":317,"color":"2"},
+        {"id":"535bf576ae65f61c","type":"text","text":"### Kommunikációs jelzések és üdvözlési rituálék\n\n### **Kezdete és fejlődési időszaka**\n\n* Az alapvető érzelemkifejezések motoros sémái és elsődleges szociális jelentései veleszületettek és univerzálisak.\n* A korai ajándékozási készség és cserére való hajlam már **néhány hónapos** kortól megjelenik.\n* **1 éves korban** a gyerekek megértik a feléjük irányuló ajándékozás barátságos szándékát és a visszautasítás büntető jellegét; **2 éves kortól** kialakul a saját tárgyak fölötti „tulajdonosi szemlélet”.\n\n#### **Kulcsingere és tanulási függetlensége**\n\n* Társas találkozás, ismerős megpillantása vagy idegenekkel való kapcsolatfelvétel.\n* Történelmi kortól és társadalmi berendezkedéstől nagyrészt független „univerzálék” (bár egyes kultúrákban járulékos jelentések kapcsolódhatnak hozzájuk, pl. a yanomamöknél a szemöldökfelrántás helyeslést is kifejezhet).\n\n#### **Univerzális mozdulatminta (Eibl-Eibesfeldt 1989)**\n\n* **Szemöldök-jelzések:** Gyors (**0,3 mp**\\-es) szemöldökfelrántás = barátságos felismerési jel; lassú szemöldökfelvonás = elutasítás, felháborodás (összesen kb. **20–30** elemi motoros minta kombinálódik).\n* **Üdvözlési rituálék (ambivalens szerveződés):** A fenyegető magatartás békítő mozdulatokkal párosul (yanomamö harci tánc + kisfiú pálmalevéllel; beduinok színlelt lovas támadása + ölelés/csók; kézfogás mint a fegyvernélküliség és erő egyidejű jelzése; államférfi fogadása díszsortűzzel és virágcsokorral).\n* **Korai ajándékozás:** Tárgyak (játék, étel) spontán átadása barátkozáskor.\n\n#### **Proximatív mechanizmus**\n\n* **Viselkedési ritualizáció (Eibl-Eibesfeldt 1989):** Eredetileg konkrét, adaptív védekező vagy észlelő reakciók leegyszerűsödve kommunikatív jelzéssé válnak (szem védelme támadásnál → szemöldökráncolás, *m. corrugator*; látótér növelése → szemöldök felhúzása, *m. frontalis*).\n* **Motoros minták szuperpozíciójának elve (K. Lorenz):** Ellentétes irányú érzelmek és motivációk (pl. fenyegetés és békítő szándék) egyidejű kombinációja az arcon és a viselkedésben.\n\n#### **Ultimatív oka**\n\n* Az egyének tevékenységének összehangolása és a csoport integrációjának biztosítása a társas élet kihívásaira adott válaszokban.\n* A félelmi/agresszív és barátkozó feszültség csökkentése, a szociális kapcsolatok és az együttműködés megalapozása.","x":-7360,"y":916,"width":1200,"height":912,"color":"6"},
+        {"id":"a0d35aafdd333a6b","type":"text","text":"# **Szülői imprinting (klasszikus etológia)**\nSzületés utáni (vagy méhen belüli) kritikus / szenzitív periódus\nAz újszülött genetikailag kódolt követési reakciót ad általános, aspecifikus kulcsingerekre (pl. mozgás, anyai szívhang: 72/perc – Salk 1973), majd tanulással kiépíti az anya részletes belső modelljét\n.\nA korai fizikai és érzelmi kötődés biztosítása az anya–gyerek kapcsolatban","x":-4907,"y":952,"width":601,"height":250,"color":"3"},
+        {"id":"bcc25afd80250aee","type":"text","text":"### Kultúrák összehasonlító elemzése","x":-4080,"y":436,"width":306,"height":64,"color":"#e100ff"},
+        {"id":"ccd6c526d5b23002","type":"text","text":"### Csecsemőkkel folytatott vizsgálatok","x":-4280,"y":527,"width":306,"height":73,"color":"#e100ff"},
+        {"id":"399816961ac6f471","type":"text","text":"## **Mérhető változók**\nkalória, időráfordítás, utódszám, túlélési arány (szemben az EP laboratóriumi tesztjeivel).","x":-5020,"y":-2793,"width":347,"height":134,"color":"#d712ed"},
+        {"id":"32674618a7e7faee","type":"text","text":"## **Trade-off (erőforrás-elosztás)**\nKorlátozott erőforrások melletti kompromisszumok:\n• Szomatikus vs. reproduktív\n• Jelenlegi vs. jövőbeli szaporodás\n• Párzási vs. szülői ráfordítás\n• Mennyiség vs. minőség\n• Direkt vs. indirekt reprodukció","x":-4941,"y":-3685,"width":273,"height":298,"color":"2"},
+        {"id":"dd2ed0aa5fc6836e","type":"text","text":"# **Humán viselkedésökológia / Evolúciós antropológia **\n- Hogyan maximalizálja az ember a túlélését és a szaporodási sikerét a jelenlegi környezetében?\n- A viselkedést mérhető változókon keresztül vizsgálja; az embert **reproduktív stratégának** tekinti, aki a **jelenlegi környezetben** is adaptív választ ad. *(Később: evolúciós antropológia.)*","x":-4067,"y":-3098,"width":370,"height":340,"color":"4"},
+        {"id":"942709136902be53","type":"text","text":"# **Élettörténeti modellek (Belsky et al., 1991)**\nA gyermekkori környezet stabilitása *alternatív viselkedési és szaporodási stratégiákat* aktivál:\n- **1-es típus (*bizonytalan/stresszes környezet, apahiány*):** bizonytalan kötődés → korai érés és *menarché* → rövid távú kapcsolatok, korlátozott szülői ráfordítás.\n- **2-es típus (*harmonikus család, elegendő erőforrás*):** biztonságos kötődés → késői érés → hosszú távú kapcsolatok, jelentős szülői ráfordítás.","x":-4277,"y":-4170,"width":444,"height":366,"color":"6"},
+        {"id":"710d32baf022ecca","type":"text","text":"## **Kondicionális stratégiák**\nRugalmas viselkedési és gondolkodási szabályok (fakultatív adaptáció), amelyekkel az egyed a környezeti feltételekhez igazítja a szaporodási és túlélési stratégiáját.","x":-4998,"y":-3331,"width":325,"height":198,"color":"2"},
+        {"id":"6695f925cc3f460d","type":"text","text":"## **Lek-paradoxon**\nAz *elfutó szelekció* modelljének elméleti kritikája (**Ridley, 1993**).\n- **Lényege:** néhány generáció alatt minden hím szert tenne a legvonzóbb jellegre (pl. leghosszabb farktoll), így **megszűnne a genetikai variancia**.\n- **Következmény:** ha a populáció homogénné válik, a nőstényeknek már nem éri meg válogatni — a szelekció összeomlik.\n","x":-1389,"y":3082,"width":438,"height":291,"color":"#642a17"},
+        {"id":"d32df70977f46ba7","type":"text","text":"#### **Általános pszichológusok főiránya (etológiának is)**\nEzek alkotják az „eszközöket”, amelyeken keresztül a szervezet végrehajtja az adaptív funkciókat\n(Etológia korlátja)","x":-3395,"y":3066,"width":413,"height":171,"color":"#12247e"},
+        {"id":"0b591392cbac1c1f","type":"text","text":"#### **Evolúciós pszichológia elsődleges iránya**\nEz adja a tágabb elméleti keretet, amely megmagyarázza, miért épp úgy működnek a proximatív eszközök","x":-2889,"y":3066,"width":408,"height":171,"color":"1"},
+        {"id":"2195fae51e722d6e","type":"text","text":"## **r–K szelekció elmélete **\nPopulációbiológiai modell a szaporodási stratégiák és a szülői gondoskodás jellemzésére:\n- **r-stratégia:** instabil, kiszámíthatatlan környezetben jön létre → magas fertilitás, **sok utód, kevés gondozás** (a magas mortalitás ellensúlyozására).\n- **K-stratégia:** stabil, kiszámítható környezetben jön létre → alacsonyabb fertilitás, **kevés utód, intenzív szülői befektetés**[.","x":-4953,"y":-4157,"width":487,"height":293,"color":"2"},
+        {"id":"fc281a5d5c65d79d","type":"text","text":"## **Fitness (rátermettség)**\nEvolúciós szempontból az egyed sikeressége nem a testi erővel vagy az egészséggel, hanem az **utódszámmal** (a következő generációba továbbadott gének arányával) mérhető.","x":-4457,"y":-1577,"width":350,"height":198,"color":"2"},
+        {"id":"b0ae925fd59f9cd1","type":"text","text":"#### **Komplementer megközelítés**\n#### Ultimatív $\\rightarrow$ Proximatív \nSzélesebb elméleti keretbe helyezi a pszichológiai magyarázatokat, és összekapcsolja a látszatra elszigetelt jelenségeket\n","x":-4199,"y":-1820,"width":343,"height":215,"color":"2"},
+        {"id":"bf42a1324ec7d9b4","type":"text","text":"## Természeti veszélyforrások elkerülése és a félelem-modul (kígyófóbia)\n\n### **Kezdete és érési időszaka**\n\n* A **kígyófóbia** **\\~30 hónapos kortól** jelenik meg (amikor a gyermek intenzíven kutatja és bejárja környezetét; addig szinte semmi jele nincs).\n* **3–4 éves** korban először óvatosság, idegenkedés jelentkezik, majd **5–6 éves** korban (a szociális környezet negatív tapasztalatai hatására – **Hinde 1992**) alakulhat ki intenzív utálat és valódi fóbia.\n\n#### **Kulcsingere és tanulási függetlensége**\n\n* **Evolúciósan releváns ingerek:** kígyók (hosszúkás, gyorsan mozgó, hirtelen irányt változtató alak), pókok, szakadék, zárt tér, fenyegető arc (**I. Marks 1987**, **Öhman és Mineka 2001**).\n* **Szelektív tanulás / genetikai kanalizáció (Davey 1995; Mineka és Cook 1993):** Egyetlen enyhe negatív kondicionálás elég a félelemhez; izoláltan nevelt rézuszmajmok videóról megtanulják félni a kígyót, de manipulált videóval sem kondicionálhatók semleges tárgyakra (**virág, nyuszi**).\n* **Tudattól való függetlenség (Öhman és Soarez 1998):** Küszöb alatti (**szubliminális**) kígyóképek gyors felvillantása is bőrellenállás-emelkedést okoz.\n* **Újkori veszélyek hiánya:** A természetes szelekció lassú sebessége miatt a néhány száz éve létező modern veszélyekkel szemben nem rögzültek genetikai hajlamok.\n\n#### **Univerzális mozdulatminta és élettani reakciók**\n\n* Spontán elkerülés és védekező válaszok még olyan kultúrákban is, ahol lakott területen nem találkoznak kígyókkal.\n* Gyerekeknél a kígyók jellegzetességeit utánzó ingerekre hirtelen emelkedik a **pulzus** és a **vérnyomás**, nő az **izomtónus**, és gyors negatív érzelmi reakció jelenik meg az arcon (**Dimberg et al. 1998**).\n\n#### **Proximatív mechanizmus – kettős pálya és félelem-modul** (kognitív pszichológia)\n\n* **Idegrendszeri-maturációs feltételek:** A \\~30 hónapos kor előtti érési folyamatok szükségesek a megjelenéséhez.\n* **Kettős pálya (J. LeDoux 1994):** A vizuális inger a **talamuszból** két útra válik:\n  1. *Gyors kéreg alatti pálya:* talamusz → **amygdala** (felkészíti a testet a gyors válaszra, mielőtt tudatosulna a kígyó látványa).\n  2. *Lassú kérgi pálya:* talamusz → **látókéreg** → amygdala (tudatos ellenőrzés, amely felülírja az amygdalát, ha a tárgy felismerhetően nem kígyó).\n* **Félelem-modul (Öhman és Mineka 2001):** Ősi, kéreg alatti struktúrákra (elsősorban az **amygdalára**) épülő szelektív apparátus; amygdala-károsodás esetén a veszély felismerése megmarad, de a vérnyomás- és pulzusemelkedés elmarad.\n\n#### **Ultimatív oka**\n\n* Vadászó-gyűjtögető őseink környezetében (**EEA**) a nagy kockázatot jelentő természeti veszélyekkel szembeni gyors menekülő és védekező reakciók biztosítása a túlélés érdekében.","x":-7360,"y":-1744,"width":1200,"height":989,"color":"6"},
+        {"id":"2db4aae80e1ff7eb","type":"text","text":"## **Példák**\n• **Busman anyák:** Optimális szülési intervallum **48–50 hónap** (kb. 4 év) → kompromisszum a mortalitási kockázat (2 kisgyerek egyidejű hordozása/szoptatása) és a reproduktív siker között.\n• **Kanadai tengeri varjak:** Optimális magasságból ejtik le a csigákat (kalórianyereség vs. repülési költség).\n• **Krumhörn (17–18. sz., Eckart Voland):** >30 ha nagybirtokosok átl. **4,17** vs. kisbirtokosok **3,12** felnőttkort megért gyermek (100 év múlva a nagybirtokos génarány **duplája** az átlagnak).","x":-5494,"y":-4059,"width":358,"height":390,"color":"6"},
+        {"id":"d1acac2eecc3b040","type":"text","text":"##  **Közvetlen megfigyelés és terepmunka** \n(főleg preindusztriális társadalmakban).","x":-5187,"y":-2603,"width":493,"height":92,"color":"#d712ed"},
+        {"id":"4e01597feb5efa15","type":"text","text":"## **A viselkedésökológia korlátja**\n• Kevésbé foglalkozik a **belső kognitív / idegrendszeri** mechanizmusokkal (kihagyja az elme „fekete dobozát”).\n• Nem mindig számol a gyors kulturális változások miatti „félresiklásokkal” (*mismatch*).","x":-5047,"y":-3113,"width":353,"height":270,"color":"#632f0d"},
+        {"id":"c2ac334ef1a9914d","type":"text","text":"## **Egy elmélet/főbbirány több fajtája**","x":180,"y":2854,"width":440,"height":32,"color":"3"},
+        {"id":"b3a3fc730a12df64","type":"text","text":"## **Személyek**","x":180,"y":2886,"width":250,"height":32,"color":"5"},
+        {"id":"8c7c7bd1824bc7d6","type":"text","text":"## **Kifejtés/Példa**","x":180,"y":2918,"width":250,"height":32,"color":"6"},
+        {"id":"c8515809b7bee7d4","type":"text","text":"## **Fő irányzatok**","x":180,"y":2950,"width":250,"height":32,"color":"4"},
+        {"id":"dd9fffb360c70e96","type":"text","text":"#### **Túlszaporodási képesség**\nbármely populáció képes a túlszaporodásra.","x":-853,"y":2149,"width":288,"height":141,"color":"2"},
+        {"id":"fe00e8f8560d477b","type":"text","text":"### **4.Evolúciós származás (filogenezis)**\nHogyan változott a viselkedés az evolúciós fejlődés során\n(faji szintet néz)","x":-2602,"y":3500,"width":279,"height":228,"color":"1"},
+        {"id":"34d6de3a9792dfba","type":"text","text":"# **Proximatív (leíró)**\nA viselkedést közvetlenül létrehozó tényezőket\n\"hogyan?\"\n\n","x":-3236,"y":3280,"width":270,"height":144,"color":"#002aff"},
+        {"id":"3825aa32d06b2a64","type":"text","text":"# **Ultimatív (evolúciós)**\nA viselkedés végső evolúciós okait tárja fel\n\"miért?\"","x":-2917,"y":3280,"width":307,"height":144,"color":"1"},
+        {"id":"520dde413cb4a895","type":"text","text":"### **2.Egyedfejlődés (ontogenezis)** \nHogyan alakul ki és változik az adott viselkedés az egyedfejlődés során (tanult vs. öröklött elemek)\n(egyed szintű vizsgálat)","x":-3226,"y":3500,"width":250,"height":228,"color":"#002aff"},
+        {"id":"a94f59b8d8ec3881","type":"text","text":"### **3.Funkció** \nMi a viselkedés funkciója, vagyis milyen adaptív értékkel rendelkezik (főleg a túlélés és a szaporodás kapcsán)","x":-2883,"y":3500,"width":240,"height":228,"color":"1"},
+        {"id":"c7d314552fb7391f","type":"text","text":"## **Uniformitás elve (hasonlóság)**\nAz ember ugyanazokkal az evolúciós törvényszerűségekkel szembesül, mint az állatvilág (történelmünk ~99%-a vadászó-gyűjtögető közegben zajlott).","x":-815,"y":2498,"width":275,"height":226,"color":"2"},
+        {"id":"c2db6d01d7cf0984","type":"text","text":"## **Szexuális (ivari) szelekció (Darwin)**\nA párzási sikert növelő tulajdonságok kiválogatódása két fő úton:\n- **Intraszexuális:** azonos neműek vetélkedése (pl. harc, agancs).\n- **Interszexuális (*epigám*):** a másik nem választása.\n- **Elfutó szelekció (*Fisher, 1930*):** önkényes vonzerő és a nőstény preferencia öngerjesztő összekapcsolódása (*genetikai kovariancia*, pl. hosszú farktoll).","x":-1216,"y":2525,"width":380,"height":391,"color":"2"},
+        {"id":"2cd461f3c702c6ff","type":"text","text":"#### **Öröklődő (individuális) változékonyság**\na populáción belül az egyedek különböznek egymástól.","x":-1170,"y":2247,"width":268,"height":141,"color":"2"},
+        {"id":"c0baa874f213b009","type":"text","text":"#### **Stabil populációméret** \nhosszú távon a környezeti eltartóképesség miatt nagyjából állandó marad a létszám.","x":-1170,"y":2026,"width":288,"height":138,"color":"2"},
+        {"id":"0b88afe888c21eda","type":"text","text":"## **Természetes szelekció**\n az evolúció során kis előnyökkel járó apró változások folyamatos felhalmozódása.\n„vak” folyamat; a túlélést és szaporodást segítő tulajdonságok terjednek el.\n","x":-1820,"y":2558,"width":269,"height":250,"color":"2"},
+        {"id":"83db1bc017f5be14","type":"text","text":"Aktuális működés","x":-3470,"y":3800,"width":217,"height":50,"color":"5"},
+        {"id":"fa5270f1e88e41f4","type":"text","text":"formálás az idővel ","x":-3188,"y":3800,"width":177,"height":50,"color":"5"},
+        {"id":"fe103506c38a0bfc","type":"text","text":"túlélés érték ","x":-2839,"y":3800,"width":154,"height":50,"color":"5"},
+        {"id":"eb9f7a83fc956976","type":"text","text":"történeti keret ","x":-2550,"y":3800,"width":175,"height":50,"color":"5"},
+        {"id":"6d40adf1ac4643ed","type":"text","text":"## Niko Tinbergen","x":-3431,"y":2845,"width":225,"height":50,"color":"5"},
+        {"id":"1ab6354235b65531","type":"text","text":"**Tinbergen kísérlete:** A dankasirály tojáshéj-eltávolító viselkedése veszélyes (fiókák védtelenek maradnak), de a fehér, csillogó tojáshéj-belső vonzza a ragadozókat (varjak, fajtársak), így az eltávolítás adaptív (túlélési előny).","x":-3166,"y":4100,"width":498,"height":134,"color":"6"},
+        {"id":"da4bf97ed6e7b477","type":"text","text":"## **öröklött mozgásminták**\nA magatartás legmerevebb, tapasztalással legkevésbé módosítható, fajspecifikus motoros egységei, amelyek szabályozásában **nem** vesznek részt környezeti ingerek","x":-4111,"y":1547,"width":425,"height":190,"color":"2"},
+        {"id":"416220f4a83c8d25","type":"text","text":"# **Negatív imprinting (Westermarck-hatás)**\nAz élet első 6–8 éve\nA szoros közelségben, azonos szociális környezetben való együttélés felnőttkorra szexuális averziót (specifikusan a nemi aktussal szembeni gátlást) alakít ki.\n• **Ultimatív ok:** A közeli rokonok közötti vérfertőzés és a beltenyésztési leromlás (*inbreeding depression*) elkerülése (káros recesszív allélok homozigótává válása).\n• **Proximatív ok:** Westermarck-hatás (100%-ban univerzális gátlás, szemben a kultúrák mindössze **44%-ában** meglévő explicit törvényi tabukkal).\n⚠️ **Vizsgacsapda:** Az incesztustabut tilos a freudi Ödipusz-komplexussal magyarázni!","x":-4907,"y":1610,"width":601,"height":376,"color":"3"},
+        {"id":"acb06f23fa93579b","type":"text","text":"## **öröklött kiváltó mechanizmusok**\nOlyan mechanizmus, amely bizonyos egyszerű **kulcsingerekre** ad veleszületett válaszokat","x":-3614,"y":1696,"width":514,"height":120,"color":"2"},
+        {"id":"1d32648dfae7e994","type":"text","text":"### ** 1.Mechanizmus** \nMilyen élettani és pszichológiai folyamatok váltják ki az adott viselkedést","x":-3473,"y":3500,"width":220,"height":228,"color":"#002aff"},
+        {"id":"4200617f4c370d9c","type":"file","file":"Konrad Lorenz.png","x":-3813,"y":2445,"width":289,"height":400,"color":"5"},
+        {"id":"f0c0e9d4a8ee0517","type":"text","text":"# Konrad Lorenz","x":-3779,"y":2845,"width":220,"height":50,"color":"5"},
+        {"id":"6ad20469d22d6042","type":"text","text":"#### **Molekuláris óra**\nOlyan genetikai módszer, amellyel az őslénytan (paleontológia) által feltárt fosszíliák mellett rekonstruálhatók a humán evolúció fejlődési szakaszai és elágazódásai","x":-1150,"y":1598,"width":335,"height":197,"color":"2"},
+        {"id":"c266c01f6a5f2727","type":"text","text":"## **Tinbergen 4 kérdése **","x":-3081,"y":2845,"width":277,"height":50,"color":"2"},
+        {"id":"3ec40fd95f391214","type":"file","file":"Niko Tinbergen.png","x":-3484,"y":2445,"width":330,"height":400,"color":"5"},
+        {"id":"d4926e90dd0328db","type":"text","text":"# **Altruizmus**\nviselkedésforma vagy attitűd, amikor valaki mások jóllétét és érdekeit a sajátja elé helyezi, és úgy nyújt segítséget, hogy ezért **nem vár közvetlen jutalmat vagy viszonzást** – sőt, az adott cselekedet akár saját költséggel, energiabefektetéssel vagy kockázattal is járhat.","x":-1206,"y":587,"width":437,"height":226,"color":"1"},
+        {"id":"49d55aeefd05d05b","type":"text","text":"# **Erős reciprocitás**\nAz a hajlamunk, hogy idegenekkel is tisztességesen együttműködünk (viszonzás elvárása nélkül), és **saját költségünkön megbüntetjük a csalókat / potyautasokat** akkor is, ha nekünk ebből nincs közvetlen hasznunk","x":3231,"y":-883,"width":403,"height":219,"color":"3"},
+        {"id":"f11d995871cd10e1","type":"text","text":"## **Altruista büntetés és a nyereségmérleg**\n• **Csalók:** veszteség (szankciók miatt).\n• **Altruista büntetők:** relatív veszteség (a büntetés költséges).\n• **Nem-büntető altruisták:** a legnagyobb nyereség.","x":3433,"y":-450,"width":323,"height":237,"color":"6"},
+        {"id":"48166e81651693be","type":"text","text":"## **Csaló-büntetés idegrendszeri alapja**\nA csalók megbüntetésének és a jutalmazásnak a hátterében a **nucleus caudatus**, a **sztriátum** és a **középagy** aktivációja áll.","x":3841,"y":-1128,"width":351,"height":190,"color":"#511e7b"},
+        {"id":"1ebf6498ce4ff8cb","type":"text","text":"## **Közjavak játék (Public Goods)**\n• Mindenki kap kezdőtőkét (pl. **20 zseton**), a közösbe tett összeget megszorozzák (**1,6–2×**), majd egyenlően visszaosztják.\n• **Büntetés nélkül:** A potyautasok miatt a hozzájárulás monoton módon **nullára zuhan**.\n• **Altruista büntetéssel:** A büntetés lehetősége drasztikusan megemeli a kooperációt (a legnagyobb nettó nyereséget a **nem-büntető altruisták** viszik haza). Az utolsó menetben az önérdek visszaköszön.","x":3841,"y":-609,"width":385,"height":318,"color":"6"},
+        {"id":"fe4479dd15b0acb8","type":"text","text":"## **Érzelmi motiváció (düh)**\nA büntetést nem racionális mérlegelés, hanem a csalók és az igazságtalanság iránt érzett **düh** és harag irányítja.","x":3221,"y":-1331,"width":335,"height":163,"color":"6"},
+        {"id":"38f4c5ca68315459","type":"text","text":"## **Csoportszelekciós alap**\nA kihalás szélén álló vagy versengő csoportok közül azok élnek túl, amelyekben hatékonyan büntetik a potyalesőket. Elég viszonylag kevés büntető altruista is, ha alacsony a migráció, kis létszámú a csoport, és a büntetés nem túl költséges.","x":3634,"y":-1414,"width":314,"height":246,"color":"#d11acb"},
+        {"id":"70b3fa3e21e59d8d","type":"text","text":"## **Negatív állapot enyhítés modell**\nAzért segítünk, mert a másik szenvedése **bennünk** kelt kellemetlen feszültséget (distresszt, magas arousalt), és ettől akarunk megszabadulni (**„önző önzetlenség”**). Ha a rossz kedélyállapotot mással enyhítik, csökken a segítési kedv.","x":2332,"y":-635,"width":368,"height":250,"color":"2"},
+        {"id":"fd79a256a710d3b2","type":"text","text":"## **Trivers–Willard-hipotézis (1973)**\nAhol a hímek reproduktív varianciája nagyobb a nőstényekénél, a szülők a körülményeikhez igazítva részesítik előnyben az egyik nemű utódot:\n- **Kedvező feltételek** (bőség, magas státusz): több **fiú utód** (a sikeres hímek több nőstényhez jutva sokkal több gént adhatnak tovább).\n- **Rossz feltételek** (stressz, szűkösség): több **lány utód** (biztosabb szaporodás, míg a gyenge hímek kiszorulnának).\n- *Példa:* standard arány **106 fiú / 100 lány**; magas státuszú amerikai családok: **120/100**; beás romák: lánypreferencia (**100/103–105**).","x":2275,"y":992,"width":482,"height":362,"color":"2"},
+        {"id":"942241068066daf1","type":"text","text":"## **Földi mókusok (vészkiáltás)**\nRagadozó feltűnésekor vészjelzést adnak: a riasztó egyedek felét elkapja a ragadozó, mégis megéri, mert a közelben lévő **nőstény rokonok** el tudnak menekülni a kotorékba.","x":2060,"y":1544,"width":339,"height":213,"color":"6"},
+        {"id":"824e489a3841214f","type":"text","text":"## **Hamilton-elv & Hamilton-szabály**\n**B × r > C** *(a nyereség × rokonság nagyobb, mint a költség)*.\nAz önzetlenségért felelős gén a rokonokon keresztül terjeszti saját magát (*Dawkins: zöld-szakáll effektus*).","x":2434,"y":1544,"width":367,"height":248,"color":"2"},
+        {"id":"7b3c80b4ea2c2c0c","type":"text","text":"## **Empátia-altruizmus modell (Batson)**\nValódi együttérzésből fakadó segítség: az empátiához **le kell választani** saját érzelmeinket a másikétól (különben csak saját distressz alakul ki).\n• **Öröklékenység:** **30–50%** (ikervizsgálatok).\n• **Agyi háttér:** Empátia/fájdalom-mátrix → **elülső cinguláris kéreg (ACC)** és **elülső inzula**; perspektíva-átvétel → **prefrontális kéreg**.\n• **Ultimátum játék (Sanfey et al.):** Méltánytalan ajánlat *elutasítása* → **elülső inzula** (undor); *elfogadása* → **DLPFC** (racionális kontroll).","x":2280,"y":-170,"width":472,"height":341,"color":"2"},
+        {"id":"968fb3b08aed9884","type":"text","text":"## **Batson-kísérlet (fiktív elektrosokk)**\nA résztvevők látták, hogy valaki (fiktív) áramütéseket kap: magas empátia mellett még akkor is vállalták a helycserét, amikor **elmenekülhettek volna** a helyzetből.","x":2766,"y":-711,"width":288,"height":240,"color":"6"},
+        {"id":"571226d405345416","type":"text","text":"## **Potyautas-probléma (csalás)**\nAz egyed elfogadja a segítséget, de nem viszonozza. Megoldás: **csalókereső modul** (→ *Wason-teszt*) és a kooperáció megvonása / büntetés.","x":952,"y":-1907,"width":297,"height":224,"color":"6"},
+        {"id":"abe2746a04088cfe","type":"text","text":"## **Vámpírdenevérek**\nA sikeresen táplálkozó egyed visszaöklendezett vérrel eteti az éhes, nem-rokon társát. Aki nem viszonozza a segítséget, legközelebb nem kap vért.","x":612,"y":-1777,"width":304,"height":188,"color":"6"},
+        {"id":"c5b343e45be0eae6","type":"text","text":"## **„Szemet szemért” (Tit-for-Tat)**\nAxelrod tornájának győztes stratégiája (ismételt fogolydilemma):\n• **Barátságos:** együttműködéssel kezd.\n• **Megtorló:** a csalást rögtön csalással bünteti.\n• **Megbocsátó:** ha a másik újra kooperál, visszatér az együttműködéshez.","x":861,"y":-1559,"width":304,"height":322,"color":"2"},
+        {"id":"04e7bb5fbca44130","type":"text","text":"## **Fenotípusos illesztés (Phenotype matching)**\nRokonfelismerés és párválasztás a saját testi/arcjegyekkel való összevetés alapján.\n- **Arcmorf-kísérlet (*Juhász, Kocsor, Rezneki, Bereczkei, 2007*):** jobb féltekei feldolgozás, magasabb bizalom a saját archoz hasonló idegenek felé.\n- **Korai szagfelismerés:** csecsemők és szülők kölcsönös felismerése.","x":426,"y":1237,"width":353,"height":319,"color":"2"},
+        {"id":"8990cbca614812ae","type":"text","text":"## Homogámia\nHasonlósági alapon történő párválasztás: a házastársak státusz, kor, intelligencia, külső jegyek és génstruktúra tekintetében sokkal jobban hasonlítanak egymásra, mint két véletlenszerű ember.","x":934,"y":1354,"width":302,"height":222,"color":"#5f1b98"},
+        {"id":"d146473d9412e55e","type":"text","text":"## **Helping-at-the-nest (testvérsegítség)**\nAz idősebb testvérek segítenek a szülőknek a fiatalabb utódok gondozásában (így a saját génjeik másolatainak túlélését is növelik).","x":971,"y":1929,"width":287,"height":194,"color":"6"},
+        {"id":"53fbe9a80a24abe0","type":"text","text":"## **Reziduális reproduktív érték**\nA segítség iránya általában az idősebbektől a fiatalabbak felé tart:\n• Mindennapi helyzetben: idősebbet / gyengébbet segítünk.\n• Élet-halál helyzetben: a fiatalabbat mentjük (nagyobb jövőbeli szaporodási esély).","x":1012,"y":2211,"width":343,"height":280,"color":"6"},
+        {"id":"aec1a72bc77e4cdc","type":"text","text":"# **Reciprok altruizmus (Trivers, 1971)**\n**Nem-rokonok** közötti kölcsönösségen alapuló együttműködés. Akkor evolúciósan előnyös, ha a kapott segítség későbbi haszna meghaladja a nyújtott segítség költségét.","x":1306,"y":-1020,"width":323,"height":232,"color":"3"},
+        {"id":"9f5e152e6b86031a","type":"text","text":"## **Adoptálás vs. Mostohaszülőség**\n• **Törzsi társadalmakban:** Főleg rokonok között történik.\n• **Modern társadalmakban:** Idegenek között is → a szülői gondoskodás adaptív mechanizmusának **maladaptív mellékterméke**, de a kötődési hálózatok aktiválódnak (**nem növeli** a bántalmazást).\n• **Mostohaszülői hipotézis (Daly & Wilson, 1988):** Biológiai kapcsolat hiányában a gyermekbántalmazás **30–40×**, a gyermekgyilkosság **70–100×** gyakoribb.\n• **Nagyszülői befektetés:** Anyai nagymama (1,0) > Anyai nagypapa (p) ≈ Apai nagymama (p) > Apai nagypapa (p²).","x":1418,"y":2211,"width":388,"height":450,"color":"6"},
+        {"id":"651f5833584db007","type":"text","text":"# **Rokonszelekció (Hamilton, 1964)**\nA rokonok támogatása növeli azok túlélését és szaporodását, ami **közvetett módon** az önzetlen egyed saját génjeinek továbbadását is biztosítja.","x":1564,"y":1689,"width":364,"height":267,"color":"3"},
+        {"id":"d342f4174fd9f6cb","type":"text","text":"## **Rokonsági együttható (r)**\nA közös leszármazás miatt közösen hordozott gének aránya két véletlenszerű emberhez képest:\n• Szülő – gyerek: **0,5**\n• Édestestvér: **0,5**\n• Nagybácsi/nagynéni – unokaöcs/unokahúg: **0,25**\n• Elsőfokú unokatestvér: **0,125**","x":2839,"y":1792,"width":411,"height":222,"color":"6"},
+        {"id":"e84989bd997df25b","type":"text","text":"## **Teljes rátermettség (inclusive fitness)**\n• saját utódok.\n• rokonok segítése révén megmentett közös gének.","x":2328,"y":1906,"width":289,"height":175,"color":"2"},
+        {"id":"ab0e28deaed4a2ad","type":"text","text":"## **A rokoni segítség jellemzői**\n• **Nem kér viszonzást** (egyirányú is lehet, a közös gének miatt megtérül).\n• **Biztonsági tartalék:** krízis, betegség, éhínség idején a rokonok segítenek leginkább.\n• *Ye'kwana falvak:* a közös munka intenzitása az **r**-értékkel korrelál.","x":1852,"y":2244,"width":377,"height":214,"color":"6"},
+        {"id":"b2ad6b83833b23f1","type":"text","text":"## **Avunkulátus**\nMatrilineáris kultúrákban, ahol az apaság bizonytalan (p), a nagybácsi inkább a **lánytestvére gyerekeit** támogatja.\n• Nővér gyermeke: **r = 0,25** (100%-osan biztos anyai ág).\n• Saját feleség gyermeke: **p × 0,5**.\n• Ha **p < 0,5**, akkor p × 0,5 < 0,25, így a nővér gyermekének támogatása szolgálja jobban a genetikai fitneszt.","x":2342,"y":2123,"width":348,"height":290,"color":"2"},
+        {"id":"29a9ee9193809913","type":"text","text":"# **Indiszkriminatív altruizmus**\nViszonzást nem feltételező, részrehajlás nélküli önzetlenség idegenek felé. Három magyarázata: **maladaptív** (kulturális/vallási normák – Campbell), **individuális szelekció** (kérkedésmodell), **csoportszelekció** (erős reciprocitás).","x":1735,"y":-385,"width":372,"height":256,"color":"3"},
+        {"id":"d38083d390c322e9","type":"text","text":"## **Barátság: csere vs. közösségi kapcsolat**\n• **Csere-típusú (ismerősök):** szigorú kölcsönösség; az azonnali viszonzás szorongást kelt.\n• **Közösségi-típusú (igazi barátok):** a segítség a másik **szükséglete** szerint történik, rövid távú egyenlőtlenség tolerált.\n• **Magányosság:** azok a legmagányosabbak, akik *túl sokat vagy túl keveset* adnak a barátságaikba.","x":2766,"y":-66,"width":336,"height":346,"color":"6"},
+        {"id":"41200c370aae88f9","type":"text","text":"## **Pszichológiai szabályozó érzelmek**\n• **Hála és rokonszenv:** az együttműködés fenntartása.\n• **Bűntudat:** belső gát a csalás ellen.\n• **Erkölcsi felháborodás és düh:** a csalók / potyautasok megbüntetésének motiválása.","x":702,"y":-829,"width":301,"height":250,"color":"2"},
+        {"id":"74e343814d3544e7","type":"text","text":"## **Bankár-paradoxon**\nAz egyénnek legtöbbször akkor van a legnagyobb szüksége segítségre (krízis, betegség), amikor a **legkevésbé képes viszonozni** – így éppen akkor a legkockázatosabb cserepartner. Megoldás: hosszú távú, nehezen pótolható barátságok (közösségi kapcsolatok).","x":512,"y":-411,"width":381,"height":241,"color":"#6a2092"},
+        {"id":"9e57241b573efb18","type":"text","text":"## **Szülő–utód konfliktus (Trivers, 1974)**\nA szülő és az utód genetikai érdekei részben átfedők, de nem azonosak:\n- **Szülő:** véges erőforrásait több utód között osztaná el (mindegyikben **50–50%** a génarány; váltás kb. **B/C = 1** körül).\n- **Utód:** önmagával **100%-ban** azonos, így több ráfordítást követel (addig, amíg a saját teljes rátermettsége csökkenni nem kezd: **B/C = 0,5**, féltestvérnél **0,25**).\n- **Megnyilvánulásai:** már *embrionális korban* is (méhlepény, HCG, vérnyomás- és vércukorszint-emelés), majd a *szoptatás–elválasztás* idején, felnőttkorban pedig a **reproduktív elfojtásban** (anya–lánya konfliktus).","x":1659,"y":996,"width":457,"height":469,"color":"2"},
+        {"id":"a2b02ff48576012e","type":"text","text":"## A homogámia kettős nyeresége\n- **Szociális nyereség:** kapcsolati stabilitás, mélyebb harmónia, kevesebb konfliktus.\n- **Genetikai nyereség (Genetikai hasonlóság elmélete):** növeli a rokonszelekciós altruizmust a házasságon belül, és a saját gének magasabb arányát az utódokban – a vérfertőzés veszélye nélkül.","x":853,"y":1646,"width":464,"height":222,"color":"6"},
+        {"id":"56420eaf436a6be6","type":"text","text":"# **Miért működik az önzetlenség olyanok között is, akik nem rokonok?**","x":-256,"y":503,"width":436,"height":111,"color":"4"},
+        {"id":"56eeaa60bc722dc1","type":"text","text":"## Az indoktrinálhatóság kockázata\nA természetes elköteleződési hajlamot a kirekesztő ideológiák, autokrata vezetők vagy a propaganda mesterségesen felerősíthetik és visszaélhetnek vele.","x":6034,"y":-1064,"width":285,"height":233,"color":"#782b11"},
+        {"id":"9b57f089b309466e","type":"text","text":"## Indoktrinálhatóság\nVeleszületett hajlam a csoport közös hiedelmeivel és normáival való érzelmi azonosulásra és értelmi elköteleződésre; megkönnyíti a szabályok átadását, de növeli a befolyásolhatóságot.","x":6133,"y":-761,"width":309,"height":222,"color":"#4f1381"},
+        {"id":"80d5e0e581cf77fc","type":"text","text":"## Csoportidentitás\nA saját csoporttal való azonosulást és a normák betartását támogató evolúciós pszichológiai mechanizmusok összessége, amely nélkülözhetetlen a társas kötődéshez és a csoportintegrációhoz.","x":5999,"y":833,"width":373,"height":188,"color":"4"},
+        {"id":"a9d276776385d0f7","type":"text","text":"## **Dunbar-féle csoportméretek**\n• **Támogató szövetség:** 3–5 fő (átl. 4,7)\n• **Szimpátiacsoport:** 10–15 fő (átl. 11,6)\n• **Banda:** 30–50 fő\n• **Származási (neocortex) csoport / klán:** 100–200 fő (**~148–150 fő**)\n• **Törzs:** 500–2500 fő\n• **Megőrzött arcok száma:** **~1500 arc** (vizuális memória határa – ne keverd a csoportmérettel!)\n• **Társalgási csoport korlátja:** **3–4 fő**, max. **1,7 m** átmérő, **50–60 dB**.","x":4863,"y":423,"width":497,"height":322,"color":"6"},
+        {"id":"f37b29cf36a92cd0","type":"text","text":"# **Csoportszerveződés & Társas agy hipotézis**\nA csoportméret felső határát az agy információfeldolgozó kapacitása (**neocortex-arány**) szabja meg: a bonyolult társas hálók fejben tartásához „szociális térkép” kell.","x":5026,"y":-211,"width":390,"height":225,"color":"4"},
+        {"id":"55a5e85fbe42fded","type":"text","text":"## **Kurkászás (grooming)**\nTisztálkodás és a társas szövetségek ápolása: aktiválja az **endorfinrendszert** (nyugtató, fájdalomcsillapító hatás). Nagyobb csoportban a beszélgetés (*grooming talk*) veszi át a szerepét.","x":5251,"y":187,"width":330,"height":198,"color":"#541494"},
+        {"id":"e8afe90a747cb0ce","type":"text","text":"## Csoportszintű szabálykövetés\nEmberi specifikum (az állatok nem képesek rá). Azért adaptív, mert megbízható, kiszámítható cselekvési szabályokat nyújt, amelyek csökkentik a csoporton belüli bizonytalanságot.","x":5764,"y":-626,"width":290,"height":250,"color":"2"},
+        {"id":"8a8e1806d748c7af","type":"text","text":"## Reifikáció\nAz a kognitív képesség, hogy absztrakt elveket (pl. nemzet, becsület, közös értékrend) valóságos, reális dologként fogunk fel a csoportidentitás kialakulása és fenntartása során.","x":5669,"y":-983,"width":284,"height":222,"color":"#4d0b84"},
+        {"id":"c3a947979a9916e9","type":"text","text":"## **Robin Dunbar**\nKimutatta a szoros **pozitív korrelációt** a főemlősök neocortex-aránya és csoportmérete között. Az ember (*Homo sapiens*) aránya **4,1** → kb. **148–150 fős** csoport.","x":4817,"y":-654,"width":300,"height":198,"color":"5"},
+        {"id":"b9def15cb86d60a9","type":"text","text":"## **Kognitív vs. emocionális korlát**\n• **Származási (neocortex) csoport (~150 fő):** **kognitív korlát** szabja meg (ez a legnagyobb egység, ahol mindenki személyesen ismer mindenkit).\n• **Szimpátiacsoport (10–15 fő, átl. 11,6):** **kognitív és érzelmi (emocionális) korlát** szabja meg (empátia, rokonokhoz fűződő érzelmek).","x":5312,"y":-761,"width":320,"height":322,"color":"2"},
+        {"id":"e49a1a910f3c7bb8","type":"text","text":"# És hány emberrel bírja ezt az agyunk fejben tartani?\n-~148–150 főig","x":4421,"y":134,"width":508,"height":123,"color":"4"},
+        {"id":"b60a0aafcf1c393d","type":"text","text":"## **DRD4 gén & kultúrák vándorlása**\nA genetikai szelekció kulturális közvetítésének példája (**Chen et al., 1999**).\n- **DRD4 dopaminreceptor gén:** a **11. kromoszómán** található, rendkívül magas *polimorfizmust* mutat.\n- **Hosszú allélok:** alacsony *dopaminérzékenység* → **újdonságkeresés**, figyelemhiány, hiperaktivitás és kockázatkeresés (pl. szerencsejáték).","x":85,"y":-8049,"width":392,"height":343,"color":"#ff0000"},
+        {"id":"dba1a32bbc0ca298","type":"text","text":"# **A 4 kultúraevolúciós modell (váz)**\n- **Lumsden–Wilson-modell:** szociobiológiai megközelítés (*epigenetikus szabályok*).\n- **Memetikus evolúció:** kulturális szelekció.\n- **Kettős öröklődési rendszer:** **Boyd–Richerson**.\n- **Durham koevolúciós modellje:** gén–kultúra kölcsönhatás.\n","x":625,"y":-8026,"width":418,"height":349,"color":"#ff0000"},
+        {"id":"588c9041ed2ce757","type":"text","text":"# **A kultúra evolúciós modelljei**\nA *Homo sapiens* az egyetlen faj, amelynek viselkedését egyszerre formálja a **genetikai** és a **kulturális** információ.\n- **Alaptétel:** bár eltérő elvek szerint szerveződnek, a biológia és a kultúra szoros kölcsönhatásban állnak egymással.","x":945,"y":-7617,"width":372,"height":274,"color":"#ff0000"},
+        {"id":"a58c687fc703c4cf","type":"text","text":"# **A piros itt kiegészítés vizsgához nem kell !!!**","x":951,"y":-7200,"width":597,"height":50,"color":"#ff0000"},
+        {"id":"7edc6eb2cd4aae99","type":"text","text":"## **Kőeszköz-kultúrák (Mithen, 1998)**\nA hominida kognitív evolúció különböző időszakait tükröző három fő kőeszköz-ipar (*5.19. ábra*):\n- **Olduwai ipar**\n- **Acheuli ipar**\n- **Levallois-i ipar**","x":3921,"y":-4468,"width":352,"height":289,"color":"6"},
+        {"id":"7219abce64c93ce0","type":"text","text":"# **Durham koevolúciós modellje**\nA gének (*elsődleges értékek*) és a kulturális mémek/allomémek (*másodlagos értékek*) két **önálló, de kölcsönhatásban álló** oksági rendszerként működnek.\n- **5 interaktív modell:** a kulturális szelekció növelheti, csökkentheti vagy változatlanul hagyhatja a genetikai fitneszt.\n- **Kongruencia elve:** olyan *mémek* terjednek el, amelyek társadalmilag is pozitívak, és egyúttal növelik a túlélést/szaporodást.\n- **Példák:** édességkedvelés (gének közvetítik a kulturális szelekciót) vs. tejfogyasztás (kultúra által közvetített genetikai evolúció).\n⚠️ **Vizsgacsapda:** Durham elutasítja **R. Alexander** nézetét, miszerint a kultúra csupán a genetikai érdekek közvetlen kifejeződése!","x":-15,"y":-8654,"width":434,"height":488,"color":"#ff0000"},
+        {"id":"539a37ba44f13cdc","type":"text","text":"# **Memetikus evolúció **\nBár a kultúra alapját biológiai képességek adják, önálló törvényekkel működő **autonóm rendszer**.\n- **Két öröklődési rendszer:** a biológiai és a kulturális evolúció részben vagy teljesen független egymástól.\n- **Evolúciós vonások (*Campbell, 2001*):** a kultúra is átesik *mutáción* és *szelekción* (**kulturális szelekció**).","x":985,"y":-8584,"width":371,"height":347,"color":"#ff0000"},
+        {"id":"6c98b75551c65cce","type":"text","text":"## **Nemi különbségek vs. Nemi szerepek**\n- **Nemi különbségek:** szerepet játszhatnak bennük adaptív genetikai programok.\n- **Nemi szerepek (*kulturális termékek*):** a nőies/férfias magatartás szerepei, az anyaság/apaság intézményei, a normalitás felfogása — a társadalom nevelési és szocializációs szokásaira vezethetők vissza.","x":1602,"y":-8227,"width":390,"height":287,"color":"#ff0000"},
+        {"id":"fb845804d7d75ea0","type":"text","text":"## **A kultúra adaptivitása vs. maladaptivitása**\n- **Adaptív / gén–kultúra példák:** színlátás, tejcukorlebontás és migráció, táplálkozási preferenciák, *poliandria*.\n- **Maladaptív jelenségek :** *kuru*, *cölibátus*.","x":1192,"y":-8109,"width":345,"height":251,"color":"#ff0000"},
+        {"id":"0bcf896aaa00bbd6","type":"text","text":"# **Lumsden–Wilson-modell **\nA társas viselkedés *biológiai lehorgonyozottsága* miatt a kulturális makrostruktúra **valószínűségi eloszlást** követ (**Lumsden & Wilson, 1981**).\n- **Transzlációs modellek:** matematikai egyenletekkel kötik össze a genetikai hajlamokat (*epigenetikus szabályok*) és a kulturális szokásokat (*kultúrgének*).\n- **Etnografikus görbék:** egy adott *kultúrgén* (pl. rokon- vs. idegenházasság) előfordulási gyakoriságának eloszlása a kultúrákban.\n- **Kétirányúság:** a kulturális eloszlásokból vissza lehet következtetni a genetikai meghatározottság erősségére.","x":525,"y":-8854,"width":426,"height":444,"color":"#ff0000"},
+        {"id":"af0708b85c486bdd","type":"text","text":"## **Expozíció (szociális tanulás alapja)**\nAz egyed jelenléte egy tárgyhasználati helyzetben megnöveli a környezeti tárgyak iránti érdeklődését.\n- **Lényege:** elindítja a felfedező viselkedést, de **nincs közvetlen utánzás**.\n⚠️ **Vizsgacsapda:** Ne keverd össze a valódi utánzással (ahol a modell mozdulatait is lemásolja)!","x":5572,"y":-3173,"width":448,"height":254,"color":"2"},
+        {"id":"c5f870140f67480a","type":"text","text":"## **Emuláció, tükörteszt & Implicit elmeteória**\n- **Emuláció vs. Imitáció:** a csimpánzok főleg **emulálnak** (a tárgyi végeredményt érik el saját mozdulatokkal), a valódi *imitáció* korlátozott (*japán makákók* édesburgonya-mosása).\n- **Énfelismerés (*Gallup* tükörpróba):** emberszabásúak sikeresek, alacsonyabb rendű majmok (*rhesus, pávián*) nem.\n- **Implicit vs. Explicit elmeteória (*Povinelli*, *Morgan kánon*):** emberszabásúaknál csak **implicit** (manifeszt jelekből tanulás; *látás–figyelem* megy, *látás–tudás* elsőre nem).","x":5747,"y":-2887,"width":470,"height":377,"color":"2"},
+        {"id":"c4307840c478039c","type":"text","text":"## **Eszközhasználat és tárgyi intelligencia**\nMind a majmok (*cerkófok, kapucinusok*), mind az emberszabásúak intelligens tárgyhasználók (fogságban és vadon is).\n- **Példák:** botok táplálékgyűjtésre, folyadék felszívására, zsákmány elejtésére.\n- **Kognitív alap:** elemi *tárgyállandóság*, kiváló memória, komplex tanulási képesség.","x":5230,"y":-2667,"width":390,"height":314,"color":"2"},
+        {"id":"6b785deb103b1b07","type":"text","text":"# **Ökológiai intelligencia (*Gibson, 2002*)**\nA természeti környezethez való alkalmazkodás (táplálék, eszköz).","x":5312,"y":-3615,"width":338,"height":145,"color":"3"},
+        {"id":"bc1be3974daa890b","type":"text","text":"A főemlősök intelligenciája **mozaikos**: egyszerre formálta a társas és a természeti környezet.\n⚠️ **Vizsgacsapda:** Dunbar ábráján a majmok és az emberszabásúak **két külön egyenesen** helyezkednek el — a csoportméret *önmagában* nem magyarázza a nagyobb agykapacitást!","x":4995,"y":-3347,"width":577,"height":154,"color":"3"},
+        {"id":"0ec35a80709dbae7","type":"text","text":"# **Emberszabásúak kogníciója**\nAz emberszabásúak vizsgálata feltárja az **ősi, közös mentális rétegeket**, és segít elkülöníteni azt, ami **egyedi** az emberi gondolkodásban.\n- Közös ős (**6–15 millió éve**): feltehetően már megjelent a belátásos tanulás, az énfelismerés és az utánzás.","x":4725,"y":-3145,"width":410,"height":243,"color":"4"},
+        {"id":"7484f34e69fd95d9","type":"text","text":"## **Újszülöttek & Fonémakategorizáció**\nA csecsemők már az anyaméhben preferálják az anyanyelv *prozódiáját* (intonáció, ritmus).\n- **1 hónapos korban:** egyetemes képesség **~100–150** fonéma megkülönböztetésére.\n- **10 hónapos korra:** beszűkül csak az anyanyelv fonémáira (**~39**), így a figyelem a *jelentésre* terelődik.","x":4582,"y":-8137,"width":430,"height":289,"color":"#670f8f"},
+        {"id":"5d7f1c73ecd0e1bd","type":"text","text":"## **A nyelvi evolúció 4 szintje**\nA korai vs. késői megjelenés vitáját a fokozatos (*kumulatív*) szelekció oldja fel:\n- **0. szint:** *Australopithecus* (csimpánzs-szerű kommunikáció)\n- **1. szint:** *Homo erectus* (protonyelv, megnevezés)\n- **2. szint:** *Archaikus H. sapiens* (szintaxis)\n- **3. szint:** *H. sapiens sapiens* (komplex, szimbolikus nyelv)\n⚠️ **Vizsgacsapda:** A *Homo erectusnál* még **NINCS szintaxis** (csak protonyelv + mimézis); az összetett szintaktikai nyelv a *Homo sapiens sapiens*hez kötődik!","x":4725,"y":-7136,"width":499,"height":330,"color":"3"},
+        {"id":"3f30b0750903f8b6","type":"text","text":"# **Szociális magyarázat (Vokális kurkászás)**\nA beszéd a fizikai kurkászás (*grooming*) időkorlátjának áttörésére alakult ki (**Dunbar**).\n- **Főemlősök:** az ébrenléti idő **15–18%-a** kurkászás (max. **20–25%** → legfeljebb **~70 fős** csoport).\n- **Ember (~150 fő):** fizikai kurkászással az ébrenléti idő **42%-át** igényelné — ez lehetetlen, ezért jött létre a *vokális kurkászás* (nyelv).\n⚠️ **Vizsgacsapda:** A **42%** a fizikai kurkászás *elméleti igénye*, nem a mai beszédidő!","x":4111,"y":-8360,"width":383,"height":397,"color":"3"},
+        {"id":"dddcb2b4ba357355","type":"text","text":"# ** Nyelv evolúciója**\nA nyelvtani szabályokon alapuló, kreatív nyelv az emberi faj kizárólagos tulajdonsága és **pszichológiai adaptációja**.\n- **Funkció:** a külvilág árnyalt leírása és a társas együttműködés hatékony koordinálása.\n- **3 fő modellcsoport:** *ökológiai*, *szociális* és *szexuális szelekciós* magyarázatok.","x":4152,"y":-7325,"width":374,"height":300,"color":"4"},
+        {"id":"5fdaf2c746fbc9ce","type":"text","text":"# **Chomsky & Nyelvi relativizmus**\n- **N. Chomsky (innátista elmélet):** a *szintaxis* (nem a szemantika!) veleszületett, genetikailag előírt *generatív nyelvtanra* (*mélystruktúrára*) épül; a tanulás = paraméter-beállítás.\n- **Nyelvi relativizmus:** a nyelv és a kultúra határozza meg a gondolkodást.\n- **Kompromisszum:** az észlelés és a kogníció univerzális (*evolúciós*, pl. színlátás), de a nyelvi formák eltérnek.","x":5073,"y":-8172,"width":381,"height":359,"color":"2"},
+        {"id":"b64975a05e2081dd","type":"text","text":"## **A nyelv 3 funkcionális szintje**\nA három magyarázó modell egy hierarchikus keretben egészíti ki egymást:\n- **1. Ökológiai:** egyszerű nyelvtan, kis szótár (*létfenntartás*).\n- **2. Szociális:** komplex nyelv (*csoportintegráció*).\n- **3. Szexuális:** kifinomult, választékos, művészi nyelv (*párkapcsolatok*).","x":5272,"y":-7136,"width":422,"height":262,"color":"3"},
+        {"id":"f281a46978c34323","type":"text","text":"## **Nyelvi neurobiológia**\nBal agyféltekei dominancia a **Sylvius-árok** körül:\n- **Broca-terület:** motoros beszédképzés és *szintaxis*.\n- **Wernicke-terület:** beszédértés és a szavak jelentése (*szemantika*).","x":5607,"y":-8138,"width":480,"height":240,"color":"2"},
+        {"id":"94f6ed265fea4d93","type":"text","text":"## **Innátizmus bizonyítékai & Kumulatív szelekció**\n- **Pidzsin → Kreol átmenet:** 1 generáció alatt teljes nyelvtan épül ki külső tanítás nélkül.\n- **SLI (*Specifikus Nyelvi Károsodás*, Gopnik & Crago):** nyelvtani zavar öröklött alapon — ⚠️ **Vizsgacsapda:** a nonverbális IQ teljesen **normális** marad!\n- **Kumulatív szelekció (*Pinker & Bloom*):** 1%-os utódszám-előny 4000 generáció alatt 0,1%-ról 99,9%-ra terjed el.","x":5667,"y":-8467,"width":480,"height":330,"color":"6"},
+        {"id":"4af831fc20c915c8","type":"text","text":"## **Emberi nyelv vs. Állati kommunikáció**\n- **Állati kommunikáció:** *zárt*, max. **30–40** konkrét, *analóg* jelzés (a jel intenzitása az érzelem erősségét mutatja).\n- **Emberi nyelv:** *nyitott* és *digitális*, **50–60 ezer** önkényes szimbólummal.\n- **Szintaxis (Pinker, 1999):** *diszkrét kombinatorikus rendszer*, amelynek két alapja a *rekurzivitás* (egymásba ágyazhatóság) és a *hierarchia*.\n⚠️ **Vizsgacsapda:** Az emberszabásúak a **magasan fekvő gége** miatt fizikailag képtelenek artikulált beszédre (csak jelnyelv/lexigram, szintaxis nélkül).","x":5765,"y":-7298,"width":431,"height":385,"color":"2"},
+        {"id":"959f43162ea547b7","type":"text","text":"# **Szexuális szelekció (G. Miller)**\nA nyelv az *altruista paradoxon* (a beszélő időt és információt áldoz) megoldására alakult ki.\n- **Funkció:** mások figyelmének és vonzódásának felkeltése a párválasztás során (függetlenül az igazságtartalomtól).\n- **Eszközei:** gazdag szókincs, változatos kifejezőkészség, árnyalt stílus.\n- **Cyrano-effektus:** vonzódás felkeltése, riválisokkal való szexuális versengés.\n- **Seherezádé-effektus:** a megszerzett partner megtartása narratívákkal.","x":5788,"y":-7738,"width":432,"height":360,"color":"2"},
+        {"id":"3ffa43c722ac1e5e","type":"text","text":"# **Ökológiai magyarázat (Eszközkészítés)**\nAz eszközkészítés teremtette meg a nyelv evolúcióját hajtó szelekciós nyomást (**Gibson & Ingold, 1993**).\n- **Izomorfia:** a tárgyhasználat és a nyelv ugyanarra az agyi *rekonstrukciós képességre* épül (**Csányi, 1999**).\n- **Lényege:** a mentális modellek részekre bontása és új struktúrákká való összerakása.","x":3666,"y":-8312,"width":364,"height":349,"color":"3"},
+        {"id":"19a2058dc18612bc","type":"text","text":"## **A nyelv evolúciós rekonstrukciója**\nA hominida őseink **5–7 millió éve** váltak el az emberszabásúak közös ősétől.\n- **Fő kérdések:** mikor és milyen lépésekben jött létre a nyelv, valamint milyen szelekciós nyomások formálták a specifikus idegrendszeri struktúrákat.","x":3897,"y":-7825,"width":355,"height":272,"color":"2"},
+        {"id":"e0791a09874d1152","type":"text","text":"## **Alternatív / integratív modellek**\n• **Dan Sperber:** *Perceptuális* → *fogalmi* (egymással is beszélgetnek!) → humánspecifikus *metareprezentációs* modul.\n• **Karmiloff-Smith:** a csecsemő agya plasztikus → tapasztalattal alakul ki a **modularizáció** → majd **demodularizáció / reprezentációs újraírás** (elvontabb, átjárható tudás).\n• **Steven Mithen:** *Fluid (képlékeny) elme* — a modulok közötti átjárhatóság a *Homo sapiens sapiens*nél.","x":2307,"y":-3894,"width":480,"height":312,"color":"3"},
+        {"id":"ce095ae3c7e8ccb3","type":"text","text":"## **A modularitás 4 fő kritikája**\n1. **Azonosítás:** nincs egységes lista, sok a spekulatív modul.\n2. **Agyi hely:** észlelésnél megvan (arcfelismerés → *fusiform tekervény*, sérülés: *prozopagnózia*), de magasabb szinten csak *funkcionális hálózatok* vannak.\n3. **Új kultúra (sakk, zene, tudomány):** ősi modulokra épülnek rá.\n4. **Rugalmasság:** merev modulokkal nehéz megmagyarázni a kontextusfüggő stratégiákat.","x":1780,"y":-3618,"width":400,"height":338,"color":"#70331f"},
+        {"id":"502342d89825cd48","type":"text","text":"# ** Modularitás: álláspontok és viták**\nA kognitív evolúciós pszichológia alaptétele: a természetes szelekció elsődleges tárgyai a **területspecifikus modulok** (darwini algoritmusok), nem közvetlenül a külső viselkedés.","x":1218,"y":-3152,"width":411,"height":220,"color":"4"},
+        {"id":"b48ac16bf1994091","type":"text","text":"# **Humán kognitív evolúció (Hominidák)**\n- *Australopithecus* (3–4 M éve, **400–500 cm³**, kétlábúság).\n- *Homo habilis* (~2 M éve, **700–800 cm³**, **Olduwai**, 70–80 fő) + **Aiello & Wheeler: drága szövet hipotézis** (bélrendszer csökkenése → agynövekedés).\n- *Homo erectus* (~1,8 M–300 e. éve, **900–1000 cm³**, **Acheuli**, tűz, **mimézis**, protonyelv).\n- *Neandervölgyi* (~200–30 e. éve, **1200–1600 cm³**, **Levallois**, temetkezés).\n- *H. sapiens sapiens* (~100–200 e. évtől, **~1350–1500 cm³**, szimbolikus kultúra, *frontoparietális hálózat*).","x":3145,"y":-4572,"width":500,"height":410,"color":"4"},
+        {"id":"37a611c6264d4ed6","type":"text","text":"## **Mithen 3 fázisa & Haeckel cáfolata**\n1. **Területáltalános elme** (*Australopithecus*)\n2. **Izolált modulok** (*H. habilis / erectus*: szociális, technológiai, természetrajzi)\n3. **Képlékeny / Fluid elme** (*H. sapiens sapiens*: demodularizáció)\n- **Haeckel-féle rekapituláció cáfolata:** az egyedfejlődés **nem** ismétli meg pontosan a törzsfejlődést, csak általános keretet ad.","x":2552,"y":-4291,"width":470,"height":295,"color":"3"},
+        {"id":"955103998546416b","type":"text","text":"## **Cosmides & Tooby: Svájcibicska-modell**\nA modularitást a **teljes elmére** kiterjesztik (bizonyíték: *Wason-teszt*).\n• Nulláról tanulni túl lassú és veszélyes (pl. vérfertőzés-elkerülés).\n• A feladatra szabott eszköz mindig hatékonyabb, mint az általános.\n• A modul csak a releváns kulcsingerre reagál (pl. kígyó: hosszúkás + gyors mozgás).","x":827,"y":-2707,"width":365,"height":298,"color":"2"},
+        {"id":"1dee06b959684c56","type":"text","text":"## **Jerry Fodor (1983) & Enkapszuláció**\n• Az érzékelő rendszerek (látás, hallás, nyelv) gyors, automatikus, **zárt modulok**.\n• **Enkapszuláció:** információs elkülönülés — a tudatos tudásunk **nem** tud beleszólni a modul működésébe.\n• **Bizonyíték:** *Müller–Lyer illúzió* (tudjuk, hogy egyenlő hosszú a két vonal, mégis eltérőnek látjuk).\n• A magasabb gondolkodást Fodor már **nem** tartja modulárisnak.","x":1415,"y":-2760,"width":382,"height":358,"color":"2"},
+        {"id":"383483a7aae144f9","type":"text","text":"## **Újszülöttkori AIM & Naiv fizika (0–5 hó)**\n- **Korai utánzás (*Meltzoff & Moore*):** nyelvnyújtás, szájnyitás; háttere az **Aktív Intermodális Leképezés (AIM)** (*arcpreferencia → fusiform tekervény*, tekintet-modul).\n- **Naiv fizika:** *materiális létezők* (**3 hó**, *Baillargeon*), *tárgyállandóság* (**3–4 hó**), *szubsztancialitás* (**4 hó**), *kontinuitás* (**4,5 hó**, *Spelke*).\n⚠️ **Vizsgacsapda:** A korai utánzás **NEM** öröklött kiváltó mechanizmus (ÖKM)!","x":23,"y":-6068,"width":430,"height":340,"color":"2"},
+        {"id":"c0989be434cd0581","type":"text","text":"## **Intuitív pszichológia & Elmeteória**\nAnnak a kognitív képessége, hogy másoknak **belső mentális állapotokat** (szándékot, figyelmet, tudást, vélekedést) tulajdonítunk.\n- **Mérőeszköze:** *téves vélekedési teszt* (a **4 évesek** már jól oldják meg, a **3 évesek** még hibáznak).\n- **Agyi háttér:** elsősorban a *homloklebeny* (*prefrontális kéreg*) irányítja.","x":1026,"y":-6517,"width":361,"height":343,"color":"2"},
+        {"id":"efe4e54df32cdc39","type":"text","text":"## **Téves vélekedési teszt kritikája**\nA teszt teljesítése nemcsak az elmeteórián, hanem a *teszt követelményeinek* megértésén is múlik (**Bloom & German, 2000**).\n- **Fényképes kísérlet (*Zaitchik, 1990*):** a **3 évesek** akkor is hibáznak, amikor *nem* mentális állapotról, csak egy elmozdított macska fényképéről kérdezik őket.\n⚠️ **Vizsgacsapda:** A 3 évesek kudarca *nem feltétlenül* az elmeteória teljes hiányát jelenti!","x":1073,"y":-6983,"width":390,"height":342,"color":"#412110"},
+        {"id":"9f8be90a56234b88","type":"text","text":"## **1 éves kori forradalom & Mintha-játék**\n- **Közös (triádikus) figyelem (9–12 hó):** referenciális háromszög, **szociális referencia** (*vizuális szakadék, doboz-kísérlet*).\n- **Racionális utánzás (14–18 hó):** *Gergely György* teleológiai keret (racionális cselekvés elve), *Tomasello* kulturális intelligencia.\n- **Mintha-játék (18–24 hó):** *másodlagos reprezentáció* + **szétkapcsolás (*decoupling*, Alan Leslie)**.","x":-7,"y":-6508,"width":430,"height":340,"color":"#59169c"},
+        {"id":"ede0df3785cb4e8d","type":"text","text":"## **Baron-Cohen 4-modulos modellje**\nAz elmeteória fejlődési sorrendje:\n1. **ID** (*Intencionalitásdetektor*, **0–6 hó**)\n2. **EDD** (*Szem-irány / Figyelemdetektor*, **0–6 hó**)\n3. **SAM** (*Közös figyelmi mechanizmus*, **9–12 hó**)\n4. **ToMM** (*Elmeteória mechanizmus*, **3–4 év**)\n⚠️ **Vizsgacsapda:** A *mintha-játék* **NEM** önálló modul Baron-Cohennél!","x":513,"y":-6508,"width":400,"height":310,"color":"3"},
+        {"id":"bee3bdbcc555e187","type":"text","text":"## **Intuitív fizika vs. Intuitív biológia**\nA csecsemők már **néhány hónapos korban** különbséget tesznek az élettelen tárgyak és az élőlények között (*Spelke et al., 1992*).\n- **Intuitív fizika:** meglepődnek, ha egy golyó *érintkezés nélkül* indul el egy ernyő mögül.\n- **Intuitív biológia:** nem lepődnek meg, ha egy ember *magától* indul el, azon viszont igen, ha *összeütköznek*.\n- **Evolúciós előny:** őseink kiváló *intuitív botanikusok és zoológusok* voltak (több száz faj ismerete).","x":633,"y":-6082,"width":440,"height":369,"color":"3"},
+        {"id":"3e4dc5c9c665172f","type":"text","text":"# ** Egyedfejlődés (Kognitív alapok)**\nA csecsemő nem „üres lap”, hanem **veleszületett előfeltevésekkel** (*anticipációkkal*) irányítja a tapasztalatszerzését.\n- **3 önálló modulrendszer:** *intuitív fizika*, *intuitív pszichológia* és *intuitív biológia*.\n- **Cél:** mások *intencionális* és *mentális* lényként való megértése.","x":1207,"y":-5682,"width":511,"height":222,"color":"4"},
+        {"id":"b29fb94cb02c87e3","type":"text","text":"## **Heterokrónia: Neoténia vs. Hipermorfózis**\nA humán evolúció egyik fő hajtómotorja: az egyedfejlődés *időzítésének* megváltozása (*homeobox gének*).\n- **Neoténia:** lassabb érés (*arc, test, fogazat*).\n- **Hipermorfózis (*befejező kiegészítés*):** felgyorsult agyi és kognitív fejlődés (*prefrontális kéreg*).\n- **Piaget-i példa:** műveletek előtti szakasz embernél **3 évesen**, csimpánznál **7–8 évesen**.\n- **Születéskori agytömeg:** emberi újszülött a felnőttkori **~23%-a**, csimpánzé **~40%-a** (vizsgacsapda!).","x":1468,"y":-6423,"width":412,"height":430,"color":"2"},
+        {"id":"89c971f72cd442d9","type":"text","text":"## **Autizmus: Vak elme & Gyenge koherencia**\n- **Vak elme / ToMM-hiány:** elmeteória-teszten 80–90% hiba (szemben a *Down-szindrómával*).\n- **Gyenge központi koherencia (*Francesca Happé*):** részletező észlelés → **ép/kiváló intuitív fizika** és illúzió-rezisztencia!\n- **Agyi háttér:** *parietális-temporális junction (TPJ)*, *középső prefrontális kéreg*, *temporális pólusok*.","x":1920,"y":-6754,"width":410,"height":320,"color":"6"},
+        {"id":"7c7ea374320c8e01","type":"text","text":"## **Autizmus: „extrém férfi agy”**\nAz autizmus az agyi fejlődés férfi mintázatának szélsőséges megnyilvánulása (**Baron-Cohen & Hammer, 1997**).\n- **Trade-off:** átlag feletti *intuitív fizika* (tárgyi világ), de sérült *intuitív pszichológia* (társas kommunikáció).\n- **Nemi arány:** általánosan **1 nő : 4 férfi**; magas intelligenciánál **1 : 9**.","x":1925,"y":-6273,"width":400,"height":291,"color":"#4f166a"},
+        {"id":"ade40ef519e841dc","type":"text","text":"## **Damasio: Szomatikus markerek**\nAz érzelmi testi jelzések irányítják a racionális döntéshozatalt.\n- **Iowa Gambling Task (IGT):** a bőrvezetési reakció (*GSR*) már a tudatos felismerés előtt figyelmeztet a rossz paklira.\n- **vmPFC sérülés:** *jövőbeli rövidlátás*.\n⚠️ **Vizsgacsapda:** A szomatikus markerek a **hosszú távú** következményekre hangolnak (nem a rövid távú nyereségre)!","x":4369,"y":-6117,"width":490,"height":310,"color":"3"},
+        {"id":"d0efdbfb645248f5","type":"text","text":"## **Gigerenzer: Természetes gyakoriságok**\nAz elme nem absztrakt valószínűségekre, hanem **gyakoriságokra** evolúciósan hangolt (*ökológiai racionalitás*).\n- **Linda-probléma (*Kahneman & Tversky*):** a konjunkciós hiba **80–90%-ról 0–20%-ra** zuhan, ha százalékok helyett **gyakorisági formátumban** kérdezik!","x":4897,"y":-6117,"width":490,"height":270,"color":"3"},
+        {"id":"9c3a8d3d816a6a10","type":"text","text":"# **Gondolkodás és érzelmek**\nAz **érzelmek** pszichológiai adaptációk, amelyek az ősi környezet visszatérő szituációira adnak gyors, szervezett válaszokat.\n- **Funkció:** a társas kapcsolatok szabályozása és mások szándékainak árnyalt kifejezése / dekódolása.","x":4121,"y":-5688,"width":400,"height":266,"color":"4"},
+        {"id":"807529b2142a4b66","type":"text","text":"## **Manipulatív jelek & Álmosoly**\nMegtévesztő szignálok, amelyekkel a jelzés adója a saját hasznát növeli (**Dawkins & Krebs**).\n- **Álmosoly:** az *orbicularis oculi* (szem körüli izom) **nem** szabályozható akaratlagosan — a szem lebuktatja a hamis mosolyt.\n- **Funkció:** feszültségcsökkentés („pókerarc”), társas kapcsolat fenntartása, *machiavellista* manipuláció.","x":6177,"y":-5055,"width":386,"height":293,"color":"#79159e"},
+        {"id":"ed4a52b52dc64c25","type":"text","text":"## **Szuperpozíció elve & Pótcselekvés**\nA kulturális hatások (*család-séma-variancia*) mellett az evolúciós motoros minták kombinálódhatnak.\n- **Szuperpozíció elve (Lorenz):** ellentétes irányú érzelmek (pl. fenyegetés + félelem) motoros mintáinak egyidejű kombinációja.\n- **Pótcselekvés:** szembenálló motivációk ütközésekor megjelenő jelzés (pl. *félénkség*).","x":5480,"y":-5938,"width":391,"height":316,"color":"2"},
+        {"id":"abd9cf7d735cb83f","type":"text","text":"## **Felnőtt elmeteória (intencionalitás)**\nAzt méri, hány lépcsőben tudjuk követni, hogy *ki mit gondol valaki más mentális állapotáról*.\n- **Mentalizáció:** általában **negyedrendű** intencionalitásig működik (*„tudom, hogy tudod, hogy ő tudja…”*).\n- **Kauzalitás:** **hatodrendű** intencionalitásig.\n- **Agyi háttér:** *ventromediális prefrontális kéreg* (**vmPFC**).\n⚠️ **Vizsgacsapda:** A korlátot nem a memória, hanem maga az **elmeolvasási kognitív korlát** okozza!","x":5436,"y":-5591,"width":479,"height":317,"color":"2"},
+        {"id":"be6df65481af569d","type":"text","text":"## **Kettős kontroll & FACS (Ekman)**\nAz arckifejezések nem önkényesek: a jel és a jelentés koevolúciójával jöttek létre.\n- **Kettős szabályozás:** *agykéreg* (szándékos kontroll, pl. „pókerarc”) vs. *limbikus rendszer* (spontán érzelemkifejezés).\n- **FACS:** az arcizmok kölcsönhatásainak kódrendszere (**Ekman**), amely igazolja az alapérzelmek *univerzalitását*.","x":5436,"y":-5222,"width":418,"height":291,"color":"2"},
+        {"id":"f2680d0d9755b947","type":"text","text":"## **Nemi különbségek az érzelmekben**\n- **Nők (*kapcsolat-orientált*):** erősebb érzelemkifejezés és nagyobb érzékenység mások érzelmeire (evolúció: *anya–gyerek kapcsolat* és csoportkommunikáció).\n- **Férfiak (*státusz-orientált*):** düh és büszkeség pontosabb kifejezése, de a félelem/bűntudat gátlása (evolúció: *dominancia-küzdelmek*).","x":4469,"y":-5305,"width":391,"height":293,"color":"3"},
+        {"id":"a08b7d257d4fe18a","type":"text","text":"#  **Szociális intelligencia (Machiavelliánus, Byrne & Whiten)**\n az agykéreg a szövetségek, versengés és manipuláció miatt nőtt.\n\n","x":4922,"y":-3729,"width":362,"height":187,"color":"3"},
+        {"id":"c303eab56c09ad30","type":"text","text":"## **A tanítás korlátai emberszabásúaknál**\nAz aktív, szándékos tanítás (mely a humán kultúra alapja) emberszabásúaknál nagyon ritka és kétséges:\n- **Példák:** magvak feltörésének lassú bemutatása, jelbeszéd átadása.\n- **Ládahúzó kísérlet:** a feladatot már ismerő csimpánz *nem* próbálta meg aktívan megtanítani az új, tapasztalatlan társát.\n- **Következtetés:** a szándékos, mások tudáshiányát felismerő tanítás humánspecifikus jellegzetesség.","x":4422,"y":-3671,"width":500,"height":324,"color":"#4a220d"},
+        {"id":"ad260dd57086c7a9","type":"text","text":"## **Közjavak + Bizalom játék**\nAmikor a játékosok tudják, hogy a Közjavak játék után egy páros Bizalom játék következik, nagylelkűbbek lesznek a **jó hírnév** kiépítéséért. A Bizalom játékban pedig annak adnak pénzt, aki korábban együttműködő volt.","x":2300,"y":301,"width":334,"height":226,"color":"6"},
+        {"id":"2e97c34d0609137e","type":"text","text":"## **Ache vadászok**\nA kiváló és sikeres vadászok az átlagnál **több időt** töltenek vadászattal, és szétosztják a zsákmányt: így demonstrálják képességeiket és növelik megbecsülésüket a csoportban.","x":2277,"y":595,"width":270,"height":226,"color":"6"},
+        {"id":"2081da62610e2a04","type":"text","text":"## **Indirekt reciprocitás**\nA segítséget nem közvetlenül a kedvezményezett, hanem egy **harmadik személy vagy központi intézmény** viszonozza (a jó hírnév alapján). A modern, anonim társadalmakban a közvetlen csere a mikroközösségek szintjére szorul vissza.","x":1904,"y":171,"width":294,"height":270,"color":"2"},
+        {"id":"0b01f790f9230062","type":"text","text":"# **Költséges jelzés elmélet (kérkedésmodell)**\nAz önzetlen, kockázatos vagy drága tett hosszú távú befektetés: növeli az egyén **reputációját, presztízsét és befolyását** a csoportban, ami későbbi kedvezményekhez és támogatáshoz juttatja (individuális szelekció).","x":1737,"y":561,"width":357,"height":293,"color":"3"},
+        {"id":"605096b26810ac0d","type":"text","text":"## Dominancia és státusz\nAz erőforrásokhoz (táplálék, terület, partner) való hozzájutás prioritásrendjét megszabó szociális rangsor, amely minden társas fajnál és emberi közösségben megjelenik.","x":7549,"y":-212,"width":306,"height":198,"color":"4"},
+        {"id":"109beda50ee88721","type":"text","text":"## Hím vs. nőstény dominanciarend\n- **Hímek:** nagyobb agresszivitás és nyílt fizikai harc (a szexuális vetélkedés miatt).\n- **Nőstények:** külön rangsor; kevesebb nyílt küzdelem, inkább folyamatos zaklatás, akadályoztatás és a peteérés feromonális gátlása.","x":7826,"y":-676,"width":340,"height":279,"color":"#3b096d"},
+        {"id":"ff26085719ee73b1","type":"text","text":"## Presztízs (tekintély)\nA státuszszerzés nem erőszakos útja: önkéntes elismerés és tisztelet, amelyet a csoport a kiemelkedő tudásért, ügyességért vagy nagylelkűségért ad.","x":8126,"y":-3,"width":273,"height":211,"color":"3"},
+        {"id":"8af308fff62e6a72","type":"text","text":"## Gyermeki csoportok (2–3 éves kortól)\nMár 2–3 évesen kialakul a rangsor (főleg fiúknál). 4 fő stratégiája:\n1. Figyelemfelkeltés\n2. Imponáló, felvágó viselkedés\n3. Verbális/fizikai erőszak (fenyegetés, játékelvétel)\n4. Kiengesztelés és kibékülés (vigasztalás, játékcsere)","x":8186,"y":-626,"width":324,"height":340,"color":"6"},
+        {"id":"505673ce1f5b4e52","type":"text","text":"## A dominanciahierarchia funkciója\nBár korábbi agresszív összecsapásokból alakul ki, a megszilárdult rangsor **csökkenti a további erőszakot**: szabályozott struktúrába rendezi a belső konfliktusokat. Felbomlásakor (domináns egyed eltűnése) újra véres harcok törhetnek ki.","x":7126,"y":-548,"width":340,"height":274,"color":"2"},
+        {"id":"0696ea518b804840","type":"text","text":"## Domináns és behódoló jelzések (tézis–antitézis)\nA megszilárdult rangsort fizikai harc helyett egymással ellentétes testtartásokkal közvetítik: imponáló pózok vs. behódoló pózok (pl. meghajlás, mancs nyújtása érintésre).","x":7479,"y":-628,"width":330,"height":226,"color":"2"},
+        {"id":"12101c878e77febb","type":"text","text":"## Önértékelés (szociométer)\nBelső pszichológiai jelzőrendszer, amely a csoporton belüli elfogadottságunkat, státuszunkat és társas értékünket követi nyomon.","x":8510,"y":-104,"width":305,"height":202,"color":"#571c87"},
+        {"id":"60b5548a2c73ec63","type":"text","text":"## Lojalitás és egalitarianizmus\nA vadászó-gyűjtögető társadalmakban a csoporttagok tudatosan gátolják egyetlen zsarnoki egyed hatalomátvételét: gúnyolódással, kiközösítéssel és koalíciókkal védik az egyenlőséget és a belső békét.","x":8510,"y":200,"width":385,"height":198,"color":"2"},
+        {"id":"a8361bc837164343","type":"text","text":"# **Agresszió kommunikációja (Lorenz)**\nAz *intraspecifikus agresszió* **kondicionális stratégia** erőforrásokért (nem öncélú).\n- **Ritualizáció:** a **fenyegető** (bámuló szem, testnövelés, piloerekció) és **behódoló** (testméret-csökkentés, *cut-off* = tekintet elfordítása) pózok csökkentik a sérülés kockázatát.\n⚠️ **Vizsgacsapda:** A rituálék **helyettesítik** (nem bevezetik!) a fizikai harcot, és céljuk a szándék **egyértelmű közlése**.","x":7503,"y":762,"width":410,"height":330,"color":"4"},
+        {"id":"6d20b896644b448b","type":"text","text":"## **Háború pszichológiai alapjai**\nCsoportközi, szervezett erőszak; feltételei: **individuális gátlások legyőzése**, militáns lelkesedés felszítása, **felelősség megosztása** és a csoport szervezettsége.\n- **Törzsi adatok:** új-guineai *eipo* férfiak **15–20%-a**, dél-amerikai *yanomamö* férfiak **44%-a** ölt már vetélytársat.","x":8158,"y":1059,"width":410,"height":270,"color":"#59169c"},
+        {"id":"2e6ecd2b6baa426b","type":"text","text":"## **Emberi agresszió mértéktelensége (Lorenz)**\n**Evolúciós aszinkronitás:** a technológia gyorsabban fejlődött, mint az ösztönös gátlórendszer.\n- A **távolba ható fegyverek** kioltják az áldozat közvetlen behódoló/szenvedő jelzéseit → nem aktiválódik a veleszületett agressziógátlás *(+ Lorenz bírálatai)*.","x":8126,"y":668,"width":390,"height":250,"color":"#70331f"},
+        {"id":"7c21b2c01c67f38d","type":"text","text":"## Pszeudospeciáció\nAz etnocentrizmus szélsőséges formája, amikor egy csoport úgy tekint a riválisokra vagy idegenekre, mintha azok nem is ugyanahhoz a fajhoz (emberhez) tartoznának.","x":5294,"y":922,"width":357,"height":198,"color":"#471881"},
+        {"id":"8eff720c4141b147","type":"text","text":"## Példák a pszeudospeciációra\n- **Kalahári busmanok:** önmagukat „Kung”-nak (az embernek) hívják.\n- **Mundurucu indiánok (Új-Guinea):** az ellenséges törzsbelieket ugyanazzal a névvel illetik, mint a vadászott állatokat.","x":4863,"y":1219,"width":415,"height":227,"color":"6"},
+        {"id":"7f5154fe6aad2a7f","type":"text","text":"## Arousal-szabályozás a modern tömegben\nAz anonim nagyvárosokban az idegenek közelsége kognitív túlterheltséget és stresszt okoz; ennek csökkentésére kerüljük a szemkontaktust (pl. liftben) és gyorsabb lépésben haladunk.","x":5552,"y":1182,"width":320,"height":264,"color":"#3d0d96"},
+        {"id":"464322684d125c3b","type":"text","text":"## Deviánsok kizárása\nA normaszegők és megbízhatatlan társak kollektív kizárása vagy kiközösítése, amely a csoportintegrációt és a cserekapcsolatok bejósolhatóságát védi.","x":5323,"y":1520,"width":389,"height":170,"color":"6"},
+        {"id":"72173a77ad9f7e8a","type":"text","text":"## Modern társadalmi kockázat\nAz egykor adaptív idegenfélelem ma könnyen átcsaphat irracionális idegengyűlöletbe és kirekesztő ideológiákba; ezek felülírásában a tanulásnak és a nevelésnek van kulcsszerepe.","x":5356,"y":1800,"width":324,"height":250,"color":"#792415"},
+        {"id":"ff4d8976bcf12f54","type":"text","text":"## Saját csoport / idegen csoport (in-group / out-group)\nA belső hasonlóságok és a külső különbségek eltúlzása. A csoport határán túl élesen csökken a rokonsági együttható (r), gyengül a személyes reciprocitás, és megjelennek a kulturális markerek (pl. nyelvi dialektusok — **≥30%** generációnkénti változásnál a csalók már nem tudnak beszivárogni).","x":6066,"y":1708,"width":410,"height":233,"color":"2"},
+        {"id":"a2fed9ecb9f83a10","type":"text","text":"## Xenofóbia\nAz idegenekkel szembeni bizalmatlanság, ambivalencia és félelem. Az evolúciós környezetben adaptív volt: növelte a belső csoportintegrációt, és óvatosságra intett a potenciális ellenségekkel vagy bizonytalan cserepartnerekkel szemben.","x":6271,"y":1407,"width":362,"height":216,"color":"#59169c"},
+        {"id":"c488da20624862a1","type":"text","text":"## Etnocentrikus szindróma\nKettős mérce a csoporton belüli és kívüli attitűdökben: befelé a vezetők tisztelete, a normaszegők büntetése és az önfeláldozás, kifelé pedig a megbélyegzés, az erkölcsi leértékelés és az erőszak elfogadása uralkodik.","x":6746,"y":1138,"width":318,"height":222,"color":"#59187b"},
+        {"id":"30ca4f334f6a07a0","type":"text","text":"## LeVine és Campbell (1972)\nAz etnocentrikus szindróma leírói, akik széles körű vizsgálatokkal jellemezték a csoporton belüli és a csoportok közötti kettős attitűdöket.","x":6976,"y":1520,"width":301,"height":226,"color":"5"},
+        {"id":"07dbb70934eadb8b","type":"text","text":"## **Csalófelismerés és „jószándék számlálás”**\n• A kísérleti személyek nagy valószínűséggel felismerik a **csalók arcát** akkor is, ha sosem találkoztak velük korábban.\n• **Kruger-modell:** A **viszonzás elvárása (hite) 8× erősebb prediktor**, mint az empatikus törődés!\n• **Finom vs. durva csalás:** Durva csalás = egyáltalán nem viszonoz (könnyen detektálható); finom csalás = szisztematikusan kevesebbet ad vissza (kognitívan igényes).","x":2059,"y":-1504,"width":482,"height":273,"color":"6"},
+        {"id":"09e1dedead7573dd","type":"text","text":"## **Kiyonari et al. (2000) – Fogolydilemma**\n• **Valós (pénzes)** helyzetben kooperatívabbak vagyunk, mint elképzelve.\n• **Valós szekvenciális** játékban (amikor a második látja az első döntését) a **kezdő játékos** a legkooperatívabb.","x":2379,"y":-1776,"width":325,"height":250,"color":"6"},
+        {"id":"467cf283c0c0e4c0","type":"text","text":"## **Nem rokonok és nem szimmetrikus**\n• **NEM** rokonok közötti segítségnyújtás (az a *rokonszelekció*).\n• Nem kell azonos típusúnak lennie a cserének (pl. étel védelemért).","x":1385,"y":-1902,"width":268,"height":251,"color":"6"},
+        {"id":"d22e93d72936e329","type":"text","text":"## **Törzsi cserekapcsolatok**\n• **Bushmanok – *xharo* rendszer:** barátságok ápolása más törzsekben élőkkel.\n• **Melanézek – *kula* rendszer:** rituális ajándéktárgyak (nyaklánc, karkötő) cseréje szövetségkötésként.","x":1682,"y":-2027,"width":313,"height":250,"color":"6"},
+        {"id":"423006badb69140a","type":"text","text":"## **Fogolydilemma – agyi jutalmazás**\nA jutalmazó központokat (**sztriátum, nucleus caudatus**) **NEM** a legnagyobb egyéni nyereség (+5 pont, árulás) aktiválja leginkább, hanem a **kölcsönös együttműködés (+3 / +3 pont)**.","x":2026,"y":-1982,"width":340,"height":226,"color":"#8000ff"},
+        {"id":"36c9a4085df2c82c","type":"text","text":"## **Személyiség és együttműködés (Big Five)**\nA személyiségvonások segítik a társas szerződések létrejöttét és a megbocsátást:\n- **Barátságosság + Érzelmi stabilitás:** e két faktor kombinációja támogatja leginkább az együttműködő, megbocsátó magatartást és a társas csere fenntartását.\n","x":2026,"y":-1172,"width":423,"height":268,"color":"6"},
+        {"id":"1411ea274f82255a","type":"text","text":"## **A reciprocitás feltételei**\n• Hosszú élettartam és gyakori, ismétlődő találkozások.\n• Egyének felismerése és a korábbi tettek megjegyzése.\n• Alacsony költség a segítőnek, nagy haszon a kapónak (*aszimmetrikus költség–haszon*).","x":631,"y":-1120,"width":321,"height":246,"color":"2"},
+        {"id":"6d24472a93fbc458","x":1620,"y":-680,"width":250,"height":198,"color":"6","type":"text","text":" ## **Diktátor-játék**\n a legtöbben csak akkor adnak idegennek, ha az előzetesen kooperatívnak tűnt (csupán ~10% ad az önző idegennek)."}
+      ],
+      "edges":[
+        {"id":"f59e611356dd7a29","fromNode":"e8058f2a367a88e3","fromSide":"top","toNode":"c04e087c23467120","toSide":"bottom"},
+        {"id":"2395dcf5b99f6321","fromNode":"e8058f2a367a88e3","fromSide":"top","toNode":"a239356bbf4221b0","toSide":"bottom"},
+        {"id":"8b776aed2d3ec773","fromNode":"a239356bbf4221b0","fromSide":"left","toNode":"c04e087c23467120","toSide":"right","fromEnd":"arrow"},
+        {"id":"932820faf16c4275","fromNode":"c04e087c23467120","fromSide":"top","toNode":"b20fbddfb923f59d","toSide":"left"},
+        {"id":"0d1e351a360aaa59","fromNode":"a239356bbf4221b0","fromSide":"top","toNode":"b20fbddfb923f59d","toSide":"right"},
+        {"id":"0853f42d81f68760","fromNode":"8853c9473ef9b16c","fromSide":"bottom","toNode":"4200617f4c370d9c","toSide":"top"},
+        {"id":"2f28bc839f502611","fromNode":"6d40adf1ac4643ed","fromSide":"right","toNode":"c266c01f6a5f2727","toSide":"left"},
+        {"id":"1a5014f1b2ac0a0a","fromNode":"f0c0e9d4a8ee0517","fromSide":"right","toNode":"6d40adf1ac4643ed","toSide":"left","toEnd":"none"},
+        {"id":"6d5997e8398ab857","fromNode":"8853c9473ef9b16c","fromSide":"left","toNode":"f8453cfb0ef7e811","toSide":"right"},
+        {"id":"b2d505bccbc2cac2","fromNode":"f8453cfb0ef7e811","fromSide":"left","toNode":"a65280080d5cb5e1","toSide":"right"},
+        {"id":"9ccfe5167dd61d2d","fromNode":"f8453cfb0ef7e811","fromSide":"left","toNode":"da4bf97ed6e7b477","toSide":"right"},
+        {"id":"fd48f3f881267f2b","fromNode":"f8453cfb0ef7e811","fromSide":"bottom","toNode":"acb06f23fa93579b","toSide":"top"},
+        {"id":"1be41985c6639a83","fromNode":"f8453cfb0ef7e811","fromSide":"top","toNode":"1b86800ed6dfb95a","toSide":"bottom"},
+        {"id":"1f451780a6d07677","fromNode":"a65280080d5cb5e1","fromSide":"left","toNode":"a0d35aafdd333a6b","toSide":"right"},
+        {"id":"5278ff45583f555b","fromNode":"5648759e012c49b6","fromSide":"top","toNode":"8684753587ebb331","toSide":"bottom"},
+        {"id":"c5d048d71500ed90","fromNode":"8853c9473ef9b16c","fromSide":"top","toNode":"5648759e012c49b6","toSide":"bottom"},
+        {"id":"cd2da2a13637efbc","fromNode":"34d6de3a9792dfba","fromSide":"left","toNode":"1d32648dfae7e994","toSide":"top"},
+        {"id":"b48fef61cae30663","fromNode":"83db1bc017f5be14","fromSide":"bottom","toNode":"1ab6354235b65531","toSide":"top"},
+        {"id":"ce023be7dfcbe8c3","fromNode":"fa5270f1e88e41f4","fromSide":"bottom","toNode":"1ab6354235b65531","toSide":"top"},
+        {"id":"5c5069b4e9bcf853","fromNode":"fe103506c38a0bfc","fromSide":"bottom","toNode":"1ab6354235b65531","toSide":"top"},
+        {"id":"9a639b783c90f3c2","fromNode":"eb9f7a83fc956976","fromSide":"bottom","toNode":"1ab6354235b65531","toSide":"top"},
+        {"id":"34a5572d4c150eac","fromNode":"1d32648dfae7e994","fromSide":"bottom","toNode":"83db1bc017f5be14","toSide":"top"},
+        {"id":"ac9045bf9eb362a5","fromNode":"520dde413cb4a895","fromSide":"bottom","toNode":"fa5270f1e88e41f4","toSide":"top"},
+        {"id":"03d8be6f19c00033","fromNode":"a94f59b8d8ec3881","fromSide":"bottom","toNode":"fe103506c38a0bfc","toSide":"top"},
+        {"id":"f0c2dca394bfd659","fromNode":"fe00e8f8560d477b","fromSide":"bottom","toNode":"eb9f7a83fc956976","toSide":"top"},
+        {"id":"0e2c1e907f4f6188","fromNode":"34d6de3a9792dfba","fromSide":"bottom","toNode":"520dde413cb4a895","toSide":"top"},
+        {"id":"e42f3a74ff3f6ef6","fromNode":"3825aa32d06b2a64","fromSide":"bottom","toNode":"a94f59b8d8ec3881","toSide":"top"},
+        {"id":"03d4e4932479f7c4","fromNode":"3825aa32d06b2a64","fromSide":"right","toNode":"fe00e8f8560d477b","toSide":"top"},
+        {"id":"d7ed0ad236c1b5a8","fromNode":"5648759e012c49b6","fromSide":"left","toNode":"e516118920425c17","toSide":"right"},
+        {"id":"81a101e8ae3cf8ea","fromNode":"394a4cb143e98105","fromSide":"top","toNode":"0510261e3d1279e7","toSide":"bottom"},
+        {"id":"58fb108fbf8f2841","fromNode":"394a4cb143e98105","fromSide":"left","toNode":"3d262561a413b985","toSide":"bottom"},
+        {"id":"b35436849c3192da","fromNode":"5648759e012c49b6","fromSide":"right","toNode":"69fd22520bfc9d71","toSide":"left"},
+        {"id":"2476640e0a71846a","fromNode":"165c751d4d5201a1","fromSide":"left","toNode":"535bf576ae65f61c","toSide":"right"},
+        {"id":"c7dc072e61c6031f","fromNode":"2c7336144e3d109a","fromSide":"left","toNode":"3fada29c4590ce7a","toSide":"right"},
+        {"id":"94c35fa309ec49dc","fromNode":"27e4b22748bc46df","fromSide":"left","toNode":"bf49028f16d1a569","toSide":"right"},
+        {"id":"be099b538bacac53","fromNode":"b72d209ca282a47c","fromSide":"left","toNode":"bf42a1324ec7d9b4","toSide":"right"},
+        {"id":"ca41629d3763a442","fromNode":"e516118920425c17","fromSide":"top","toNode":"82ae37f74b753b02","toSide":"right"},
+        {"id":"fd255ff710d15e17","fromNode":"e516118920425c17","fromSide":"top","toNode":"394a4cb143e98105","toSide":"bottom"},
+        {"id":"f21ffb9498dcc851","fromNode":"82ae37f74b753b02","fromSide":"left","toNode":"b72d209ca282a47c","toSide":"bottom"},
+        {"id":"c32963ed424739df","fromNode":"82ae37f74b753b02","fromSide":"left","toNode":"27e4b22748bc46df","toSide":"right"},
+        {"id":"cec32b380e583966","fromNode":"82ae37f74b753b02","fromSide":"left","toNode":"2c7336144e3d109a","toSide":"right"},
+        {"id":"1121b6aa9c96f9c4","fromNode":"82ae37f74b753b02","fromSide":"left","toNode":"165c751d4d5201a1","toSide":"right"},
+        {"id":"1d9277dcb5cd8920","fromNode":"e7831ed04d036dbf","fromSide":"top","toNode":"fe5f32b6dd1c5220","toSide":"bottom"},
+        {"id":"251eeb5ed4507407","fromNode":"0ff92115f65c337c","fromSide":"left","toNode":"8853c9473ef9b16c","toSide":"right"},
+        {"id":"55653f3e98fccaba","fromNode":"e7831ed04d036dbf","fromSide":"top","toNode":"7510802f925713f0","toSide":"bottom"},
+        {"id":"6d78ee0e1ee3eb45","fromNode":"1bc0e2582da7c4ce","fromSide":"top","toNode":"dd2ed0aa5fc6836e","toSide":"bottom"},
+        {"id":"821ac53a847a8834","fromNode":"1bc0e2582da7c4ce","fromSide":"top","toNode":"124247c303881388","toSide":"bottom"},
+        {"id":"5524ee6e7a078a4d","fromNode":"dd2ed0aa5fc6836e","fromSide":"left","toNode":"710d32baf022ecca","toSide":"right"},
+        {"id":"637ea0f8f8add2be","fromNode":"dd2ed0aa5fc6836e","fromSide":"left","toNode":"32674618a7e7faee","toSide":"right"},
+        {"id":"9edce97a3beb738b","fromNode":"124247c303881388","fromSide":"top","toNode":"a69e3ff4d9e2405f","toSide":"bottom"},
+        {"id":"bf742103828178f7","fromNode":"dd2ed0aa5fc6836e","fromSide":"top","toNode":"a69e3ff4d9e2405f","toSide":"bottom"},
+        {"id":"91b5007176f1080e","fromNode":"124247c303881388","fromSide":"right","toNode":"86d42094b69b7212","toSide":"bottom"},
+        {"id":"20c2bf28eedf5a91","fromNode":"124247c303881388","fromSide":"right","toNode":"d64f2c8474b9b00d","toSide":"left"},
+        {"id":"5c5e5668b36addfc","fromNode":"0ff92115f65c337c","fromSide":"top","toNode":"e7831ed04d036dbf","toSide":"bottom"},
+        {"id":"be2d4155b24efe94","fromNode":"0ff92115f65c337c","fromSide":"bottom","toNode":"d9db2e98cc28e5df","toSide":"right"},
+        {"id":"0911e6b6ba0c280f","fromNode":"0ff92115f65c337c","fromSide":"bottom","toNode":"0b88afe888c21eda","toSide":"top"},
+        {"id":"9db1d00689e6cfff","fromNode":"0ff92115f65c337c","fromSide":"bottom","toNode":"7509a72596c6659f","toSide":"top"},
+        {"id":"3cee81f4c1cf36af","fromNode":"249e6203297b8574","fromSide":"top","toNode":"e8058f2a367a88e3","toSide":"bottom"},
+        {"id":"527199572879a165","fromNode":"06ffd99524bc8cbe","fromSide":"left","toNode":"0510261e3d1279e7","toSide":"right"},
+        {"id":"375adb707e57e860","fromNode":"dd2ed0aa5fc6836e","fromSide":"left","toNode":"4e01597feb5efa15","toSide":"right"},
+        {"id":"7861a09258fab5e6","fromNode":"dd2ed0aa5fc6836e","fromSide":"left","toNode":"399816961ac6f471","toSide":"right"},
+        {"id":"09960adbc1c122d2","fromNode":"dd2ed0aa5fc6836e","fromSide":"left","toNode":"d1acac2eecc3b040","toSide":"right"},
+        {"id":"2a06accd51f9d95d","fromNode":"124247c303881388","fromSide":"right","toNode":"f8804b6bbf8fb73c","toSide":"top"},
+        {"id":"08d7b5ce215adb01","fromNode":"124247c303881388","fromSide":"right","toNode":"3a3645d6109b5c07","toSide":"top"},
+        {"id":"34c04c19b90c9680","fromNode":"e7831ed04d036dbf","fromSide":"right","toNode":"6ad20469d22d6042","toSide":"left"},
+        {"id":"474cfbb97799dd0a","fromNode":"e7831ed04d036dbf","fromSide":"top","toNode":"7b9ff6ae268a6166","toSide":"left"},
+        {"id":"b9d5e19416711961","fromNode":"8853c9473ef9b16c","fromSide":"bottom","toNode":"3ec40fd95f391214","toSide":"right"},
+        {"id":"2dd371fa8c024ec4","fromNode":"651f5833584db007","fromSide":"bottom","toNode":"53fbe9a80a24abe0","toSide":"top"},
+        {"id":"8410475ea7c2d407","fromNode":"651f5833584db007","fromSide":"right","toNode":"e84989bd997df25b","toSide":"left"},
+        {"id":"d7555388d8ac5c3d","fromNode":"c5b343e45be0eae6","fromSide":"top","toNode":"571226d405345416","toSide":"bottom"},
+        {"id":"d2b94b2a80dd5b98","fromNode":"aec1a72bc77e4cdc","fromSide":"right","toNode":"49d55aeefd05d05b","toSide":"left"},
+        {"id":"d1620c99ba7c8d3f","fromNode":"0ff92115f65c337c","fromSide":"right","toNode":"c0baa874f213b009","toSide":"left"},
+        {"id":"7505de59fd03b833","fromNode":"0ff92115f65c337c","fromSide":"right","toNode":"2cd461f3c702c6ff","toSide":"left"},
+        {"id":"633bcfd8c056bdc8","fromNode":"0ff92115f65c337c","fromSide":"right","toNode":"dd9fffb360c70e96","toSide":"left"},
+        {"id":"a72ff614cc434fc9","fromNode":"56420eaf436a6be6","fromSide":"right","toNode":"aec1a72bc77e4cdc","toSide":"bottom"},
+        {"id":"018f0731d75a8596","fromNode":"56420eaf436a6be6","fromSide":"right","toNode":"651f5833584db007","toSide":"top"},
+        {"id":"1989881ee247dd7e","fromNode":"49d55aeefd05d05b","fromSide":"top","toNode":"38f4c5ca68315459","toSide":"bottom"},
+        {"id":"61e77fdd7ed863ca","fromNode":"56420eaf436a6be6","fromSide":"right","toNode":"0b01f790f9230062","toSide":"left"},
+        {"id":"817d9fb3c406ee3b","fromNode":"e516118920425c17","fromSide":"bottom","toNode":"bcc25afd80250aee","toSide":"top"},
+        {"id":"5f594a31fab5af22","fromNode":"e516118920425c17","fromSide":"bottom","toNode":"ccd6c526d5b23002","toSide":"top"},
+        {"id":"8cf9f7f28897e2ac","fromNode":"e516118920425c17","fromSide":"bottom","toNode":"961f08e31a8df92d","toSide":"right"},
+        {"id":"b69cd98ae143ab5d","fromNode":"651f5833584db007","fromSide":"left","toNode":"d146473d9412e55e","toSide":"right"},
+        {"id":"c7179523903d8235","fromNode":"d4926e90dd0328db","fromSide":"top","toNode":"56420eaf436a6be6","toSide":"left"},
+        {"id":"1bb34efd3e47131c","fromNode":"56420eaf436a6be6","fromSide":"right","toNode":"29a9ee9193809913","toSide":"left"},
+        {"id":"f375f38228f4de5c","fromNode":"7b9ff6ae268a6166","fromSide":"top","toNode":"d4926e90dd0328db","toSide":"bottom"},
+        {"id":"1ccf840ce871aa72","fromNode":"49d55aeefd05d05b","fromSide":"top","toNode":"48166e81651693be","toSide":"bottom"},
+        {"id":"d7e1522be3125be7","fromNode":"49d55aeefd05d05b","fromSide":"bottom","toNode":"f11d995871cd10e1","toSide":"top"},
+        {"id":"c5cf9ab4024319c1","fromNode":"29a9ee9193809913","fromSide":"right","toNode":"70b3fa3e21e59d8d","toSide":"left"},
+        {"id":"8c96206318e9d54f","fromNode":"29a9ee9193809913","fromSide":"right","toNode":"968fb3b08aed9884","toSide":"bottom"},
+        {"id":"8964103bfc2d1a87","fromNode":"29a9ee9193809913","fromSide":"right","toNode":"d38083d390c322e9","toSide":"top"},
+        {"id":"e45f6791fc531096","fromNode":"0b01f790f9230062","fromSide":"top","toNode":"2081da62610e2a04","toSide":"bottom"},
+        {"id":"ac9029a4d8d62bf8","fromNode":"0b01f790f9230062","fromSide":"right","toNode":"2e97c34d0609137e","toSide":"left"},
+        {"id":"02aba728761392b7","fromNode":"0b01f790f9230062","fromSide":"right","toNode":"ad260dd57086c7a9","toSide":"left"},
+        {"id":"2127f65523441649","fromNode":"aec1a72bc77e4cdc","fromSide":"left","toNode":"41200c370aae88f9","toSide":"right"},
+        {"id":"d42ec6cd8548d1fe","fromNode":"aec1a72bc77e4cdc","fromSide":"left","toNode":"1411ea274f82255a","toSide":"right"},
+        {"id":"06eea0b818cbda41","fromNode":"aec1a72bc77e4cdc","fromSide":"left","toNode":"c5b343e45be0eae6","toSide":"bottom"},
+        {"id":"f61ed3ac846b6749","fromNode":"aec1a72bc77e4cdc","fromSide":"top","toNode":"467cf283c0c0e4c0","toSide":"bottom"},
+        {"id":"48f22896bd9baa4c","fromNode":"aec1a72bc77e4cdc","fromSide":"top","toNode":"d22e93d72936e329","toSide":"bottom"},
+        {"id":"f30dfeb236068482","fromNode":"aec1a72bc77e4cdc","fromSide":"top","toNode":"09e1dedead7573dd","toSide":"left"},
+        {"id":"d2692eb1138fc723","fromNode":"49d55aeefd05d05b","fromSide":"top","toNode":"fe4479dd15b0acb8","toSide":"bottom"},
+        {"id":"7267601aef8b64f5","fromNode":"651f5833584db007","fromSide":"bottom","toNode":"ab0e28deaed4a2ad","toSide":"top"},
+        {"id":"91a756f2a3e2a73d","fromNode":"f37b29cf36a92cd0","fromSide":"right","toNode":"80d5e0e581cf77fc","toSide":"left"},
+        {"id":"a4150908ebd4b29f","fromNode":"80d5e0e581cf77fc","fromSide":"bottom","toNode":"7c21b2c01c67f38d","toSide":"right"},
+        {"id":"189dac51f03e7868","fromNode":"7c21b2c01c67f38d","fromSide":"bottom","toNode":"8eff720c4141b147","toSide":"top"},
+        {"id":"21201f8fb888ad6d","fromNode":"f37b29cf36a92cd0","fromSide":"top","toNode":"b9def15cb86d60a9","toSide":"bottom"},
+        {"id":"066eb8fd832cfde5","fromNode":"e8afe90a747cb0ce","fromSide":"top","toNode":"8a8e1806d748c7af","toSide":"bottom"},
+        {"id":"f0e9d87682237d66","fromNode":"56eeaa60bc722dc1","fromSide":"bottom","toNode":"9b57f089b309466e","toSide":"top"},
+        {"id":"28d16a23d44ae1f4","fromNode":"f37b29cf36a92cd0","fromSide":"right","toNode":"605096b26810ac0d","toSide":"left"},
+        {"id":"78cbc670bf31c10f","fromNode":"605096b26810ac0d","fromSide":"top","toNode":"109beda50ee88721","toSide":"bottom"},
+        {"id":"446df9f57ca4e4fa","fromNode":"605096b26810ac0d","fromSide":"top","toNode":"0696ea518b804840","toSide":"bottom"},
+        {"id":"dc85162af8e46eb2","fromNode":"605096b26810ac0d","fromSide":"top","toNode":"8af308fff62e6a72","toSide":"bottom"},
+        {"id":"49413d22b4e0f922","fromNode":"605096b26810ac0d","fromSide":"right","toNode":"ff26085719ee73b1","toSide":"left","fromEnd":"arrow"},
+        {"id":"4792e4b50989af11","fromNode":"ff26085719ee73b1","fromSide":"right","toNode":"12101c878e77febb","toSide":"left"},
+        {"id":"980f9459634dfda6","fromNode":"ff26085719ee73b1","fromSide":"right","toNode":"60b5548a2c73ec63","toSide":"left"},
+        {"id":"48deb4fb4a8cc79e","fromNode":"651f5833584db007","fromSide":"left","toNode":"8990cbca614812ae","toSide":"right"},
+        {"id":"50e71d6537c3813a","fromNode":"651f5833584db007","fromSide":"right","toNode":"942241068066daf1","toSide":"bottom"},
+        {"id":"191977c230eb7dc6","fromNode":"d342f4174fd9f6cb","fromSide":"left","toNode":"824e489a3841214f","toSide":"right"},
+        {"id":"a78cac17dc4f938e","fromNode":"651f5833584db007","fromSide":"right","toNode":"824e489a3841214f","toSide":"bottom"},
+        {"id":"f00e60cdb3da82ce","fromNode":"aec1a72bc77e4cdc","fromSide":"top","toNode":"423006badb69140a","toSide":"bottom"},
+        {"id":"d24f22769ae05205","fromNode":"c5b343e45be0eae6","fromSide":"left","toNode":"abe2746a04088cfe","toSide":"bottom"},
+        {"id":"094c70c468160aeb","fromNode":"e8afe90a747cb0ce","fromSide":"right","toNode":"9b57f089b309466e","toSide":"left"},
+        {"id":"d657f8c1ade832d3","fromNode":"605096b26810ac0d","fromSide":"top","toNode":"505673ce1f5b4e52","toSide":"bottom"},
+        {"id":"2bbc9105b8fa733d","fromNode":"f2f3db359f721877","fromSide":"left","toNode":"5dee3a2b13532a5c","toSide":"right"},
+        {"id":"09b9ffcf2e38fff5","fromNode":"a65280080d5cb5e1","fromSide":"left","toNode":"f2f3db359f721877","toSide":"right"},
+        {"id":"dadf989d92a140ec","fromNode":"a65280080d5cb5e1","fromSide":"left","toNode":"416220f4a83c8d25","toSide":"right"},
+        {"id":"77d7763360abeaac","fromNode":"416220f4a83c8d25","fromSide":"left","toNode":"8750d6a1f1806f74","toSide":"right"},
+        {"id":"1c44c691ac9dbc8a","fromNode":"124247c303881388","fromSide":"right","toNode":"315516724d12ba68","toSide":"top"},
+        {"id":"44206b59a8d0a231","fromNode":"124247c303881388","fromSide":"right","toNode":"7aaaa94ed944dba1","toSide":"left"},
+        {"id":"6dabda1a3985cd07","fromNode":"124247c303881388","fromSide":"right","toNode":"34c0f487b63ec96b","toSide":"left"},
+        {"id":"5947b5a1c467f464","fromNode":"32674618a7e7faee","fromSide":"left","toNode":"2db4aae80e1ff7eb","toSide":"right"},
+        {"id":"85c71ee7919a8c87","fromNode":"710d32baf022ecca","fromSide":"left","toNode":"2db4aae80e1ff7eb","toSide":"bottom"},
+        {"id":"b5effc69c4668ea3","fromNode":"aec1a72bc77e4cdc","fromSide":"top","toNode":"07dbb70934eadb8b","toSide":"left"},
+        {"id":"b391016ddbf24aa6","fromNode":"651f5833584db007","fromSide":"bottom","toNode":"9f5e152e6b86031a","toSide":"top"},
+        {"id":"3781981739409190","fromNode":"651f5833584db007","fromSide":"right","toNode":"b2ad6b83833b23f1","toSide":"left"},
+        {"id":"368e8930a2db5faf","fromNode":"49d55aeefd05d05b","fromSide":"bottom","toNode":"1ebf6498ce4ff8cb","toSide":"top"},
+        {"id":"97538c611428afe2","fromNode":"29a9ee9193809913","fromSide":"right","toNode":"7b3c80b4ea2c2c0c","toSide":"left"},
+        {"id":"1591ef176248f8a2","fromNode":"a2b02ff48576012e","fromSide":"top","toNode":"8990cbca614812ae","toSide":"bottom"},
+        {"id":"8cc5ece0463b634c","fromNode":"aec1a72bc77e4cdc","fromSide":"left","toNode":"74e343814d3544e7","toSide":"right"},
+        {"id":"1b018cbac8d78592","fromNode":"86d42094b69b7212","fromSide":"right","toNode":"502342d89825cd48","toSide":"left"},
+        {"id":"64bbae839735bcff","fromNode":"f37b29cf36a92cd0","fromSide":"bottom","toNode":"a9d276776385d0f7","toSide":"top"},
+        {"id":"b5cc2d6a2c13c773","fromNode":"f37b29cf36a92cd0","fromSide":"top","toNode":"c3a947979a9916e9","toSide":"bottom"},
+        {"id":"2546e15319eec8d9","fromNode":"c3a947979a9916e9","fromSide":"top","toNode":"0ec35a80709dbae7","toSide":"bottom"},
+        {"id":"4c265895f4be0597","fromNode":"0ec35a80709dbae7","fromSide":"right","toNode":"c4307840c478039c","toSide":"top"},
+        {"id":"5d384e16c6233040","fromNode":"3e4dc5c9c665172f","fromSide":"left","toNode":"bee3bdbcc555e187","toSide":"right"},
+        {"id":"ffb7c6ba4cad411e","fromNode":"0ec35a80709dbae7","fromSide":"right","toNode":"af0708b85c486bdd","toSide":"left"},
+        {"id":"dff2f62acb9c0544","fromNode":"3e4dc5c9c665172f","fromSide":"top","toNode":"7c7ea374320c8e01","toSide":"bottom"},
+        {"id":"56b750cb5d66be17","fromNode":"3e4dc5c9c665172f","fromSide":"right","toNode":"9c3a8d3d816a6a10","toSide":"left"},
+        {"id":"d1f4e6c92cc82eae","fromNode":"9c3a8d3d816a6a10","fromSide":"right","toNode":"abd9cf7d735cb83f","toSide":"left"},
+        {"id":"47ad8e55e43e6c24","fromNode":"9c3a8d3d816a6a10","fromSide":"right","toNode":"be6df65481af569d","toSide":"left"},
+        {"id":"ca1ebd92cc806906","fromNode":"3f30b0750903f8b6","fromSide":"bottom","toNode":"19a2058dc18612bc","toSide":"top"},
+        {"id":"f2f9e723f1f74a62","fromNode":"3ffa43c722ac1e5e","fromSide":"bottom","toNode":"19a2058dc18612bc","toSide":"top"},
+        {"id":"0c82c1cb6e98a3a7","fromNode":"dddcb2b4ba357355","fromSide":"right","toNode":"4af831fc20c915c8","toSide":"top"},
+        {"id":"2bdae539d7a6709b","fromNode":"dddcb2b4ba357355","fromSide":"right","toNode":"5d7f1c73ecd0e1bd","toSide":"left"},
+        {"id":"8816298bdbbdb21b","fromNode":"dddcb2b4ba357355","fromSide":"right","toNode":"959f43162ea547b7","toSide":"left"},
+        {"id":"28373024e4c3f9db","fromNode":"dddcb2b4ba357355","fromSide":"right","toNode":"b64975a05e2081dd","toSide":"top"},
+        {"id":"a10a29093433fdb2","fromNode":"dddcb2b4ba357355","fromSide":"right","toNode":"7484f34e69fd95d9","toSide":"bottom"},
+        {"id":"72676e68c73f3f8a","fromNode":"dddcb2b4ba357355","fromSide":"right","toNode":"5fdaf2c746fbc9ce","toSide":"bottom"},
+        {"id":"f22ac30c9fdb4342","fromNode":"a69e3ff4d9e2405f","fromSide":"top","toNode":"a58c687fc703c4cf","toSide":"left"},
+        {"id":"432faee6fcadb4d6","fromNode":"dddcb2b4ba357355","fromSide":"top","toNode":"19a2058dc18612bc","toSide":"bottom"},
+        {"id":"b59c973db1241dda","fromNode":"dddcb2b4ba357355","fromSide":"left","toNode":"a58c687fc703c4cf","toSide":"right"},
+        {"id":"c9947da9d5973662","fromNode":"9c3a8d3d816a6a10","fromSide":"right","toNode":"ed4a52b52dc64c25","toSide":"left"},
+        {"id":"72abdc2bd25854dc","fromNode":"9c3a8d3d816a6a10","fromSide":"top","toNode":"dddcb2b4ba357355","toSide":"bottom"},
+        {"id":"bdcc473b425231bb","fromNode":"9c3a8d3d816a6a10","fromSide":"right","toNode":"807529b2142a4b66","toSide":"top"},
+        {"id":"d0b8b5380a871bbb","fromNode":"9c3a8d3d816a6a10","fromSide":"right","toNode":"f2680d0d9755b947","toSide":"top"},
+        {"id":"70e8afcf3c9662f9","fromNode":"588c9041ed2ce757","fromSide":"left","toNode":"dba1a32bbc0ca298","toSide":"bottom"},
+        {"id":"63369536fd9c5f66","fromNode":"588c9041ed2ce757","fromSide":"top","toNode":"fb845804d7d75ea0","toSide":"bottom"},
+        {"id":"02252433286cdab0","fromNode":"588c9041ed2ce757","fromSide":"top","toNode":"6c98b75551c65cce","toSide":"bottom"},
+        {"id":"50faeb8132a0765a","fromNode":"7219abce64c93ce0","fromSide":"right","toNode":"dba1a32bbc0ca298","toSide":"top"},
+        {"id":"ace264831dfbf718","fromNode":"0bcf896aaa00bbd6","fromSide":"bottom","toNode":"dba1a32bbc0ca298","toSide":"top"},
+        {"id":"e28da38e00980017","fromNode":"539a37ba44f13cdc","fromSide":"bottom","toNode":"dba1a32bbc0ca298","toSide":"top"},
+        {"id":"152b629616e7c158","fromNode":"b60a0aafcf1c393d","fromSide":"top","toNode":"dba1a32bbc0ca298","toSide":"top"},
+        {"id":"dafee81647b86087","fromNode":"86d42094b69b7212","fromSide":"top","toNode":"9577b40df57611ed","toSide":"bottom"},
+        {"id":"4229909b485e0b11","fromNode":"9577b40df57611ed","fromSide":"top","toNode":"249e6203297b8574","toSide":"bottom"},
+        {"id":"397eb8136f3f7d1e","fromNode":"3e4dc5c9c665172f","fromSide":"top","toNode":"b29fb94cb02c87e3","toSide":"bottom"},
+        {"id":"42689cae8206eef2","fromNode":"0ff92115f65c337c","fromSide":"bottom","toNode":"c7d314552fb7391f","toSide":"top"},
+        {"id":"246f632ebc6a940c","fromNode":"0ff92115f65c337c","fromSide":"bottom","toNode":"c2db6d01d7cf0984","toSide":"top"},
+        {"id":"033d6f08b81c9d34","fromNode":"6695f925cc3f460d","fromSide":"top","toNode":"c2db6d01d7cf0984","toSide":"bottom"},
+        {"id":"5f6eb20196f04fd3","fromNode":"f37b29cf36a92cd0","fromSide":"top","toNode":"e8afe90a747cb0ce","toSide":"bottom"},
+        {"id":"ea76aaf2b2a7cf10","fromNode":"f37b29cf36a92cd0","fromSide":"bottom","toNode":"55a5e85fbe42fded","toSide":"left"},
+        {"id":"7783c7a468864ea9","fromNode":"605096b26810ac0d","fromSide":"bottom","toNode":"a8361bc837164343","toSide":"top"},
+        {"id":"9688967618f74c6f","fromNode":"a8361bc837164343","fromSide":"right","toNode":"2e6ecd2b6baa426b","toSide":"left"},
+        {"id":"9837f9ff52b8498b","fromNode":"a8361bc837164343","fromSide":"right","toNode":"6d20b896644b448b","toSide":"left"},
+        {"id":"211b73f5fd27481f","fromNode":"bee3bdbcc555e187","fromSide":"left","toNode":"383483a7aae144f9","toSide":"right"},
+        {"id":"e2feef90063342ef","fromNode":"383483a7aae144f9","fromSide":"top","toNode":"9f8be90a56234b88","toSide":"bottom"},
+        {"id":"84e24a0922424ccd","fromNode":"7c7ea374320c8e01","fromSide":"top","toNode":"89c971f72cd442d9","toSide":"bottom"},
+        {"id":"bfac9adffe3f4927","fromNode":"0ec35a80709dbae7","fromSide":"left","toNode":"b48ac16bf1994091","toSide":"bottom"},
+        {"id":"020943d083434378","fromNode":"b48ac16bf1994091","fromSide":"left","toNode":"37a611c6264d4ed6","toSide":"right"},
+        {"id":"1d3130859d2744d9","fromNode":"b48ac16bf1994091","fromSide":"right","toNode":"7edc6eb2cd4aae99","toSide":"left"},
+        {"id":"6ecad7b452f640d8","fromNode":"37a611c6264d4ed6","fromSide":"bottom","toNode":"e0791a09874d1152","toSide":"right"},
+        {"id":"8f8e786e4e20417d","fromNode":"9c3a8d3d816a6a10","fromSide":"right","toNode":"ade40ef519e841dc","toSide":"bottom"},
+        {"id":"7542952f4527413e","fromNode":"9c3a8d3d816a6a10","fromSide":"right","toNode":"d0efdbfb645248f5","toSide":"bottom"},
+        {"id":"e1bd9ebf3b9c447b","fromNode":"5fdaf2c746fbc9ce","fromSide":"right","toNode":"94f6ed265fea4d93","toSide":"left"},
+        {"id":"4f654ee704a04802","fromNode":"dddcb2b4ba357355","fromSide":"right","toNode":"f281a46978c34323","toSide":"bottom"},
+        {"id":"7ddb6f463108837c","fromNode":"c266c01f6a5f2727","fromSide":"bottom","toNode":"0b591392cbac1c1f","toSide":"top"},
+        {"id":"ce8f361296d6ac7c","fromNode":"c266c01f6a5f2727","fromSide":"bottom","toNode":"d32df70977f46ba7","toSide":"top"},
+        {"id":"9d1bc6b7472cb592","fromNode":"0b591392cbac1c1f","fromSide":"bottom","toNode":"3825aa32d06b2a64","toSide":"top"},
+        {"id":"f9d79daa8848dd4e","fromNode":"0ec35a80709dbae7","fromSide":"right","toNode":"bc1be3974daa890b","toSide":"bottom"},
+        {"id":"1f27e06de8da81cf","fromNode":"bc1be3974daa890b","fromSide":"top","toNode":"6b785deb103b1b07","toSide":"bottom"},
+        {"id":"ffb5390c59c08f02","fromNode":"bc1be3974daa890b","fromSide":"top","toNode":"a08b7d257d4fe18a","toSide":"bottom"},
+        {"id":"2286c83a3e47c035","fromNode":"0ec35a80709dbae7","fromSide":"right","toNode":"c5f870140f67480a","toSide":"left"},
+        {"id":"f330ba267fd15d0f","fromNode":"502342d89825cd48","fromSide":"top","toNode":"ce095ae3c7e8ccb3","toSide":"bottom"},
+        {"id":"70057be58312f856","fromNode":"e0791a09874d1152","fromSide":"left","toNode":"ce095ae3c7e8ccb3","toSide":"right"},
+        {"id":"da9c6bc81e99eca1","fromNode":"502342d89825cd48","fromSide":"right","toNode":"0ec35a80709dbae7","toSide":"left"},
+        {"id":"122e44c3673d76a9","fromNode":"502342d89825cd48","fromSide":"top","toNode":"3e4dc5c9c665172f","toSide":"bottom"},
+        {"id":"b9beef5dbc25b411","fromNode":"c0989be434cd0581","fromSide":"left","toNode":"ede0df3785cb4e8d","toSide":"right"},
+        {"id":"d9832f4649d6189d","fromNode":"ede0df3785cb4e8d","fromSide":"left","toNode":"9f8be90a56234b88","toSide":"right"},
+        {"id":"b00505deea420e24","fromNode":"3e4dc5c9c665172f","fromSide":"left","toNode":"c0989be434cd0581","toSide":"bottom"},
+        {"id":"10880a508f626806","fromNode":"efe4e54df32cdc39","fromSide":"bottom","toNode":"c0989be434cd0581","toSide":"top"},
+        {"id":"c249f65f8a72d1b4","fromNode":"04e7bb5fbca44130","fromSide":"right","toNode":"8990cbca614812ae","toSide":"left"},
+        {"id":"b5347368c11f919b","fromNode":"d32df70977f46ba7","fromSide":"bottom","toNode":"34d6de3a9792dfba","toSide":"top"},
+        {"id":"57cece8b8cc90642","fromNode":"1bc0e2582da7c4ce","fromSide":"right","toNode":"56420eaf436a6be6","toSide":"left"},
+        {"id":"af7f25da7e9aca6c","fromNode":"8684753587ebb331","fromSide":"top","toNode":"1bc0e2582da7c4ce","toSide":"bottom"},
+        {"id":"f40f4d92650ee7c5","fromNode":"1bc0e2582da7c4ce","fromSide":"left","toNode":"b0ae925fd59f9cd1","toSide":"bottom"},
+        {"id":"189b32aa9f167594","fromNode":"1bc0e2582da7c4ce","fromSide":"left","toNode":"fc281a5d5c65d79d","toSide":"right"},
+        {"id":"5f4edc0a58d70803","fromNode":"1bc0e2582da7c4ce","fromSide":"left","toNode":"9b1ba6eece253559","toSide":"right"},
+        {"id":"abbbe3c5a7c90f92","fromNode":"1bc0e2582da7c4ce","fromSide":"left","toNode":"05b15c6293557bd5","toSide":"top"},
+        {"id":"226f963460a93439","fromNode":"1bc0e2582da7c4ce","fromSide":"left","toNode":"2196220083b90b1f","toSide":"top"},
+        {"id":"0a39814e599d4d1c","fromNode":"f2674d3ba6291ff2","fromSide":"top","toNode":"409d76c16dd1463b","toSide":"bottom"},
+        {"id":"c77e8fd66b613ca5","fromNode":"1bc0e2582da7c4ce","fromSide":"left","toNode":"f2674d3ba6291ff2","toSide":"bottom"},
+        {"id":"f3051f8bc450a550","fromNode":"7edc6eb2cd4aae99","fromSide":"right","toNode":"6b785deb103b1b07","toSide":"top"},
+        {"id":"94102d5afc5cd341","fromNode":"a58c687fc703c4cf","fromSide":"top","toNode":"588c9041ed2ce757","toSide":"bottom"},
+        {"id":"311929f2f8856efc","fromNode":"a69e3ff4d9e2405f","fromSide":"left","toNode":"5187996f9649ec30","toSide":"right"},
+        {"id":"07ba0e0e30f41634","fromNode":"32674618a7e7faee","fromSide":"top","toNode":"2195fae51e722d6e","toSide":"bottom"},
+        {"id":"fdfe8e5e2cf97920","fromNode":"2195fae51e722d6e","fromSide":"top","toNode":"942709136902be53","toSide":"top"},
+        {"id":"0d9d956245f4db48","fromNode":"32674618a7e7faee","fromSide":"top","toNode":"942709136902be53","toSide":"bottom"},
+        {"id":"1d0f6f5f210ec6b8","fromNode":"651f5833584db007","fromSide":"right","toNode":"9e57241b573efb18","toSide":"bottom"},
+        {"id":"2edad06ba13bcf42","fromNode":"9e57241b573efb18","fromSide":"right","toNode":"fd79a256a710d3b2","toSide":"left"},
+        {"id":"d7131107b633a3ff","fromNode":"0ec35a80709dbae7","fromSide":"top","toNode":"c303eab56c09ad30","toSide":"bottom"},
+        {"id":"214a50acb21c11b5","fromNode":"1b86800ed6dfb95a","fromSide":"top","toNode":"1eac8de9ef7ecae4","toSide":"bottom"},
+        {"id":"a5ab13b4fdae7719","fromNode":"502342d89825cd48","fromSide":"bottom","toNode":"955103998546416b","toSide":"top"},
+        {"id":"ccd3a2cac63fdcff","fromNode":"502342d89825cd48","fromSide":"bottom","toNode":"1dee06b959684c56","toSide":"top"},
+        {"id":"20540887500ff4aa","fromNode":"80d5e0e581cf77fc","fromSide":"bottom","toNode":"464322684d125c3b","toSide":"right"},
+        {"id":"fdb9df6d7367f910","fromNode":"80d5e0e581cf77fc","fromSide":"bottom","toNode":"72173a77ad9f7e8a","toSide":"right"},
+        {"id":"ac2d7bbcd0504b5c","fromNode":"80d5e0e581cf77fc","fromSide":"right","toNode":"a8361bc837164343","toSide":"left"},
+        {"id":"f601a5ed80371476","fromNode":"80d5e0e581cf77fc","fromSide":"bottom","toNode":"7f5154fe6aad2a7f","toSide":"right"},
+        {"id":"054211cf903f45c2","fromNode":"80d5e0e581cf77fc","fromSide":"bottom","toNode":"ff4d8976bcf12f54","toSide":"left"},
+        {"id":"cc0c56adba7fb298","fromNode":"80d5e0e581cf77fc","fromSide":"bottom","toNode":"a2fed9ecb9f83a10","toSide":"left"},
+        {"id":"17d429872b197cd9","fromNode":"80d5e0e581cf77fc","fromSide":"bottom","toNode":"c488da20624862a1","toSide":"left"},
+        {"id":"e838cba22a2a5cec","fromNode":"30ca4f334f6a07a0","fromSide":"top","toNode":"c488da20624862a1","toSide":"right"},
+        {"id":"d6510c948dc38b08","fromNode":"aec1a72bc77e4cdc","fromSide":"top","toNode":"36c9a4085df2c82c","toSide":"left"},
+        {"id":"b6c2b27c513b9fb1","fromNode":"29a9ee9193809913","fromSide":"top","toNode":"6d24472a93fbc458","toSide":"bottom"}
+      ]
+    };
+
+    // Obsidian Canvas Color Mapping
+    const COLOR_MAP = {
+      "1": "#e05252",
+      "2": "#e0a83e",
+      "3": "#b8a33e",
+      "4": "#44b868",
+      "5": "#4a90d9",
+      "6": "#9b6bd6"
+    };
+
+    const CATEGORY_LABEL = {
+      "1": "Kiemelt / Ultimatív",
+      "2": "Alapelvek",
+      "3": "Elmélet / Alirányzat",
+      "4": "Fő irányzat",
+      "5": "Személyek",
+      "6": "Kifejtés / Példa",
+      "#442210": "Hiányosság / Kritika",
+      "#481f0a": "Hiányosság / Kritika",
+      "#57250f": "Hiányosság / Kritika",
+      "#5e2608": "Hiányosság / Kritika",
+      "#632f0d": "Hiányosság / Kritika",
+      "#642a17": "Hiányosság / Kritika",
+      "#70331f": "Hiányosság / Kritika",
+      "#412110": "Hiányosság / Kritika",
+      "#4a220d": "Hiányosság / Kritika",
+      "#782b11": "Hiányosság / Kritika",
+      "#792415": "Hiányosság / Kritika",
+      "#820e91": "Módszerek",
+      "#d90de7": "Módszerek",
+      "#d712ed": "Módszerek",
+      "#e100ff": "Módszerek",
+      "#3c135f": "Jelenségek",
+      "#511e7b": "Jelenségek",
+      "#5f1b98": "Jelenségek",
+      "#6a2092": "Jelenségek",
+      "#4f1381": "Jelenségek",
+      "#541494": "Jelenségek",
+      "#4d0b84": "Jelenségek",
+      "#670f8f": "Jelenségek",
+      "#59169c": "Jelenségek",
+      "#4f166a": "Jelenségek",
+      "#79159e": "Jelenségek",
+      "#3b096d": "Jelenségek",
+      "#571c87": "Jelenségek",
+      "#471881": "Jelenségek",
+      "#3d0d96": "Jelenségek",
+      "#59187b": "Jelenségek",
+      "#7805d7": "Jelenségek",
+      "#8000ff": "Jelenségek",
+      "#ff0000": "Kiegészítés (nem vizsgaanyag)"
+    };
+
+    const LEGEND_IDS = new Set([
+      "1ee99407de00d039","26d9987812f709b3","a405a956fa73c697","d3dc4ab9bc1e962c",
+      "e50b2a4545d3625d","c2ac334ef1a9914d","b3a3fc730a12df64","8c7c7bd1824bc7d6","c8515809b7bee7d4"
+    ]);
+
+    function getNodeColor(node) {
+      if (!node.color) return "#64748b";
+      return COLOR_MAP[node.color] || node.color;
+    }
+
+    function isAnchorNode(node) {
+      if (node.type === "group") return false;
+      if (LEGEND_IDS.has(node.id)) return true;
+      if (node.color === "4") return true;
+      if (node.color === "#44ff00" || node.color === "#11ff00") return true;
+      if (node.id === "02d08117c9c11c20") return true; // START
+      return false;
+    }
+
+    function isRedSupplementary(node) {
+      return node.color === "#ff0000";
+    }
+
+    function isTrapNode(node) {
+      return node.type === "text" && /vizsgacsapda/i.test(node.text || "");
+    }
+
+    // Simple Markdown renderer for card text
+    function renderMarkdown(md) {
+      if (!md) return "";
+      let html = md
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;");
+
+      // Bold & Italic
+      html = html.replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>");
+      html = html.replace(/\*(.+?)\*/g, "<em>$1</em>");
+      html = html.replace(/`(.+?)`/g, "<code style='background:#2a2f3a;padding:1px 4px;border-radius:4px;'>$1</code>");
+
+      const lines = html.split("\n");
+      const out = [];
+      let inUl = false;
+      for (const raw of lines) {
+        const line = raw.trim();
+        if (!line) {
+          if (inUl) { out.push("</ul>"); inUl = false; }
+          continue;
+        }
+        if (line.startsWith("###### ")) {
+          if (inUl) { out.push("</ul>"); inUl = false; }
+          out.push("<h6>" + line.slice(7) + "</h6>");
+        } else if (line.startsWith("#### ")) {
+          if (inUl) { out.push("</ul>"); inUl = false; }
+          out.push("<h4>" + line.slice(5) + "</h4>");
+        } else if (line.startsWith("### ")) {
+          if (inUl) { out.push("</ul>"); inUl = false; }
+          out.push("<h3>" + line.slice(4) + "</h3>");
+        } else if (line.startsWith("## ")) {
+          if (inUl) { out.push("</ul>"); inUl = false; }
+          out.push("<h2>" + line.slice(3) + "</h2>");
+        } else if (line.startsWith("# ")) {
+          if (inUl) { out.push("</ul>"); inUl = false; }
+          out.push("<h1>" + line.slice(2) + "</h1>");
+        } else if (line.startsWith("- ") || line.startsWith("• ") || line.startsWith("* ")) {
+          if (!inUl) { out.push("<ul>"); inUl = true; }
+          out.push("<li>" + line.slice(2) + "</li>");
+        } else {
+          if (inUl) { out.push("</ul>"); inUl = false; }
+          out.push("<p>" + line + "</p>");
+        }
+      }
+      if (inUl) out.push("</ul>");
+      return out.join("");
+    }
+
+    function extractTitle(md) {
+      if (!md) return "";
+      const firstLine = md.split("\n").map(s => s.trim()).find(Boolean) || "";
+      return firstLine
+        .replace(/^#{1,6}\s*/, "")
+        .replace(/\*\*/g, "")
+        .replace(/\*/g, "")
+        .trim();
+    }
+
+    function extractKeywords(md, targetTitle) {
+      const terms = new Set();
+      // Skip the first non-empty line (the title itself)
+      const lines = (md || "").split("\n");
+      let firstContentIdx = lines.findIndex(s => s.trim().length > 0);
+      const body = firstContentIdx >= 0 ? lines.slice(firstContentIdx + 1).join("\n") : md;
+
+      const normTitle = normalizeText(targetTitle || "");
+      const titleWords = normTitle.split(" ").filter(w => w.length >= 4);
+
+      function overlapsTitle(term) {
+        const nt = normalizeText(term);
+        if (!nt) return true;
+        if (normTitle && (nt === normTitle || normTitle.includes(nt) || nt.includes(normTitle))) {
+          return true;
+        }
+        const termWords = nt.split(" ").filter(w => w.length >= 4);
+        return termWords.some(tw =>
+          titleWords.some(tiw => {
+            const pLen = Math.max(4, Math.floor(Math.min(tw.length, tiw.length) * 0.78));
+            return tw.slice(0, pLen) === tiw.slice(0, pLen);
+          })
+        );
+      }
+
+      const boldRe = /\*\*(.+?)\*\*/g;
+      let m;
+      while ((m = boldRe.exec(body)) !== null) {
+        const clean = m[1].replace(/[:.,;!?()]/g, "").trim();
+        if (clean.length >= 3 && clean.length <= 48 && !overlapsTitle(clean)) {
+          terms.add(clean);
+        }
+      }
+      const numRe = /\b\d{2,4}(?:[–-]\d{2,4})?(?:%|×| hó| év| fő)?\b/g;
+      while ((m = numRe.exec(body)) !== null) {
+        if (!overlapsTitle(m[0])) terms.add(m[0]);
+      }
+      return Array.from(terms).slice(0, 12);
+    }
+
+    // App State
+    const STORAGE_KEY = "evopszicho_vakterkep_cimek_v1";
+    let state = {
+      ratings: {}, // nodeId -> "good" | "part" | "miss"
+      solvers: {}, // nodeId -> playerName
+      locks: {},   // nodeId -> { name, ts }
+      activeNodeId: null,
+      playerName: "Játékos",
+      roomCode: "",
+      coopConnected: false
+    };
+
+    try {
+      const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
+      if (saved && typeof saved === "object") {
+        state.ratings = saved.ratings || saved;
+        state.solvers = saved.solvers || {};
+      }
+    } catch (e) {}
+
+    function saveProgress() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({
+          ratings: state.ratings,
+          solvers: state.solvers
+        }));
+      } catch (e) {}
+      updateProgressUI();
+    }
+
+    // Lightweight Co-op Sync Layer (BroadcastChannel for same-browser tabs + pluggable external adapter)
+    let coopChannel = null;
+    const roomAdapter = {
+      // Ide köthető be ingyenes Supabase Realtime / Firebase / PeerJS szinkronizálás
+      onRemoteUpdate: null,
+      connect(roomCode, playerName) { return Promise.resolve(false); },
+      publish(payload) {}
+    };
+
+    function broadcastCoopState(type, extra = {}) {
+      const payload = {
+        type,
+        room: state.roomCode,
+        sender: state.playerName,
+        ratings: state.ratings,
+        solvers: state.solvers,
+        locks: state.locks,
+        ts: Date.now(),
+        ...extra
+      };
+      if (coopChannel && state.roomCode) {
+        coopChannel.postMessage(payload);
+      }
+      if (state.coopConnected) {
+        roomAdapter.publish(payload);
+      }
+    }
+
+    function applyRemotePayload(payload) {
+      if (!payload || (state.roomCode && payload.room !== state.roomCode)) return;
+      if (payload.ratings) state.ratings = { ...state.ratings, ...payload.ratings };
+      if (payload.solvers) state.solvers = { ...state.solvers, ...payload.solvers };
+      if (payload.locks) state.locks = payload.locks;
+      saveProgress();
+      renderNodes();
+    }
+
+    function setupCoopChannel(roomCode) {
+      if (coopChannel) {
+        coopChannel.close();
+        coopChannel = null;
+      }
+      if (!roomCode || typeof BroadcastChannel === "undefined") return;
+      coopChannel = new BroadcastChannel(`evopszicho_room_${roomCode}`);
+      coopChannel.onmessage = (ev) => applyRemotePayload(ev.data);
+      broadcastCoopState("sync_request");
+    }
+
+    // Build lookup maps
+    const nodeById = new Map();
+    const groups = [];
+    const studyNodes = [];
+    for (const n of CANVAS_DATA.nodes) {
+      nodeById.set(n.id, n);
+      if (n.type === "group") groups.push(n);
+      else if (n.type === "text" && !isAnchorNode(n)) studyNodes.push(n);
+    }
+
+    // Find parent node titles from edges
+    function getConnectedContext(nodeId) {
+      const parents = [];
+      const children = [];
+      for (const e of CANVAS_DATA.edges) {
+        if (e.toNode === nodeId) {
+          const p = nodeById.get(e.fromNode);
+          if (p && p.type === "text") parents.push(extractTitle(p.text));
+        }
+        if (e.fromNode === nodeId) {
+          const c = nodeById.get(e.toNode);
+          if (c && c.type === "text") children.push(extractTitle(c.text));
+        }
+      }
+      return { parents, children };
+    }
+
+    function getGroupLabelForNode(node) {
+      for (const g of groups) {
+        if (g.id === "1c06336199af9385") continue;
+        if (
+          node.x >= g.x &&
+          node.y >= g.y &&
+          node.x <= g.x + g.width &&
+          node.y <= g.y + g.height
+        ) {
+          return g.label;
+        }
+      }
+      return "Általános térkép";
+    }
+
+    // Pan & Zoom Controller
+    const viewport = document.getElementById("viewport");
+    const world = document.getElementById("world");
+    let tx = 0, ty = 0, scale = 0.18;
+    let isPanning = false, startX = 0, startY = 0;
+
+    function applyTransform() {
+      world.style.transform = `translate(${tx}px, ${ty}px) scale(${scale})`;
+    }
+
+    function fitBounds(x, y, w, h, padding = 60) {
+      const vw = viewport.clientWidth;
+      const vh = viewport.clientHeight;
+      const sx = (vw - padding * 2) / w;
+      const sy = (vh - padding * 2) / h;
+      scale = Math.max(0.06, Math.min(1.5, Math.min(sx, sy)));
+      tx = vw / 2 - (x + w / 2) * scale;
+      ty = vh / 2 - (y + h / 2) * scale;
+      applyTransform();
+    }
+
+    function resetView() {
+      fitBounds(-7500, -9300, 16800, 13800, 40);
+    }
+
+    viewport.addEventListener("mousedown", (e) => {
+      if (e.target.closest(".study-card")) return;
+      isPanning = true;
+      startX = e.clientX - tx;
+      startY = e.clientY - ty;
+      viewport.classList.add("grabbing");
+    });
+
+    window.addEventListener("mousemove", (e) => {
+      if (!isPanning) return;
+      tx = e.clientX - startX;
+      ty = e.clientY - startY;
+      applyTransform();
+    });
+
+    window.addEventListener("mouseup", () => {
+      isPanning = false;
+      viewport.classList.remove("grabbing");
+    });
+
+    viewport.addEventListener("wheel", (e) => {
+      e.preventDefault();
+      const rect = viewport.getBoundingClientRect();
+      const mx = e.clientX - rect.left;
+      const my = e.clientY - rect.top;
+      const zoomFactor = e.deltaY < 0 ? 1.12 : 0.89;
+      const newScale = Math.max(0.05, Math.min(2.2, scale * zoomFactor));
+      tx = mx - (mx - tx) * (newScale / scale);
+      ty = my - (my - ty) * (newScale / scale);
+      scale = newScale;
+      applyTransform();
+    }, { passive: false });
+
+    // Touch pan support
+    let lastTouchX = 0, lastTouchY = 0;
+    viewport.addEventListener("touchstart", (e) => {
+      if (e.touches.length === 1 && !e.target.closest(".study-card")) {
+        isPanning = true;
+        lastTouchX = e.touches[0].clientX;
+        lastTouchY = e.touches[0].clientY;
+      }
+    }, { passive: true });
+    viewport.addEventListener("touchmove", (e) => {
+      if (!isPanning || e.touches.length !== 1) return;
+      const dx = e.touches[0].clientX - lastTouchX;
+      const dy = e.touches[0].clientY - lastTouchY;
+      tx += dx;
+      ty += dy;
+      lastTouchX = e.touches[0].clientX;
+      lastTouchY = e.touches[0].clientY;
+      applyTransform();
+    }, { passive: true });
+    viewport.addEventListener("touchend", () => { isPanning = false; });
+
+    // Render SVG Edges
+    function getSidePoint(node, side) {
+      if (side === "left") return { x: node.x, y: node.y + node.height / 2 };
+      if (side === "right") return { x: node.x + node.width, y: node.y + node.height / 2 };
+      if (side === "top") return { x: node.x + node.width / 2, y: node.y };
+      return { x: node.x + node.width / 2, y: node.y + node.height };
+    }
+
+    function renderEdges() {
+      const svg = document.getElementById("edges-svg");
+      let defs = `<defs>
+        <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto" markerUnits="strokeWidth">
+          <path d="M0,0 L0,6 L9,3 z" fill="rgba(180, 190, 205, 0.7)" />
+        </marker>
+      </defs>`;
+      let paths = "";
+      for (const e of CANVAS_DATA.edges) {
+        const a = nodeById.get(e.fromNode);
+        const b = nodeById.get(e.toNode);
+        if (!a || !b) continue;
+        const p1 = getSidePoint(a, e.fromSide || "right");
+        const p2 = getSidePoint(b, e.toSide || "left");
+        const dx = Math.abs(p2.x - p1.x);
+        const dy = Math.abs(p2.y - p1.y);
+        const dist = Math.max(80, Math.min(280, Math.max(dx, dy) * 0.45));
+
+        let c1x = p1.x, c1y = p1.y, c2x = p2.x, c2y = p2.y;
+        if (e.fromSide === "left") c1x -= dist;
+        else if (e.fromSide === "right") c1x += dist;
+        else if (e.fromSide === "top") c1y -= dist;
+        else if (e.fromSide === "bottom") c1y += dist;
+
+        if (e.toSide === "left") c2x -= dist;
+        else if (e.toSide === "right") c2x += dist;
+        else if (e.toSide === "top") c2y -= dist;
+        else if (e.toSide === "bottom") c2y += dist;
+
+        const marker = e.toEnd === "none" ? "" : 'marker-end="url(#arrow)"';
+        paths += `<path d="M ${p1.x} ${p1.y} C ${c1x} ${c1y}, ${c2x} ${c2y}, ${p2.x} ${p2.y}" fill="none" stroke="rgba(160, 174, 192, 0.42)" stroke-width="3" ${marker} />`;
+      }
+      svg.innerHTML = defs + paths;
+    }
+
+    // Render Groups
+    function renderGroups() {
+      const layer = document.getElementById("groups-layer");
+      layer.innerHTML = "";
+      for (const g of groups) {
+        const el = document.createElement("div");
+        el.className = "canvas-group";
+        el.style.left = g.x + "px";
+        el.style.top = g.y + "px";
+        el.style.width = g.width + "px";
+        el.style.height = g.height + "px";
+        const lbl = document.createElement("div");
+        lbl.className = "canvas-group-label";
+        lbl.textContent = g.label || "";
+        el.appendChild(lbl);
+        layer.appendChild(el);
+      }
+    }
+
+    // Render Nodes
+    function renderNodes() {
+      const layer = document.getElementById("nodes-layer");
+      layer.innerHTML = "";
+
+      for (const n of CANVAS_DATA.nodes) {
+        if (n.type === "group") continue;
+        const el = document.createElement("div");
+        const color = getNodeColor(n);
+        const anchor = isAnchorNode(n);
+        const redSupp = isRedSupplementary(n);
+        const trap = isTrapNode(n);
+        const rating = state.ratings[n.id];
+
+        el.className = "canvas-node" + (anchor ? " anchor-card" : " study-card");
+        if (state.examOnly && redSupp) el.classList.add("dimmed");
+        if (state.highlightTraps && trap) el.classList.add("trap-highlight");
+
+        el.style.left = n.x + "px";
+        el.style.top = n.y + "px";
+        el.style.width = n.width + "px";
+        el.style.height = n.height + "px";
+        el.style.setProperty("--node-color", color);
+        if (rating === "good") el.style.borderColor = "var(--green)";
+        else if (rating === "part") el.style.borderColor = "var(--yellow)";
+        else if (rating === "miss") el.style.borderColor = "var(--red)";
+
+        // File portrait placeholders
+        if (n.type === "file") {
+          const name = (n.file || "").replace(/\.(png|jpg|jpeg)$/i, "");
+          el.classList.remove("study-card");
+          el.innerHTML = `
+            <div class="portrait-card">
+              <div class="portrait-icon">👤</div>
+              <div style="font-weight:700;font-size:16px;">${name}</div>
+              <div style="font-size:11px;opacity:0.65;">Portré helyőrző</div>
+            </div>
+          `;
+          layer.appendChild(el);
+          continue;
+        }
+
+        // Decide visible vs hidden content
+        const showFull = anchor;
+        const solved = rating === "good";
+        if (showFull) {
+          el.innerHTML = `<div class="node-content">${renderMarkdown(n.text)}</div>`;
+        } else if (solved) {
+          const title = extractTitle(n.text);
+          el.innerHTML = `
+            <div class="node-hidden-medium">
+              <div class="m-title" style="color:#86efac;">${title}</div>
+            </div>
+          `;
+        } else {
+          el.innerHTML = `
+            <div class="node-hidden-hardcore">
+              <div class="qmark">?</div>
+            </div>
+          `;
+        }
+
+        if (rating && !anchor) {
+          const badge = document.createElement("div");
+          badge.className = `status-badge status-${rating}`;
+          badge.textContent = rating === "good" ? "✓" : (rating === "part" ? "~" : "✗");
+          el.appendChild(badge);
+
+          const solver = state.solvers[n.id];
+          if (solver && rating === "good") {
+            const sTag = document.createElement("div");
+            sTag.className = "node-solver-tag";
+            sTag.textContent = solver;
+            el.appendChild(sTag);
+          }
+        }
+
+        const lock = state.locks[n.id];
+        if (!anchor && lock && lock.name && lock.name !== state.playerName && Date.now() - lock.ts < 60000) {
+          const lTag = document.createElement("div");
+          lTag.className = "node-lock-tag";
+          lTag.textContent = `🔒 ${lock.name}`;
+          el.appendChild(lTag);
+        }
+
+        if (!anchor) {
+          el.addEventListener("click", () => openModal(n.id));
+        }
+
+        layer.appendChild(el);
+      }
+      updateProgressUI();
+    }
+
+    function updateProgressUI() {
+      const total = studyNodes.length;
+      let good = 0, miss = 0;
+      for (const n of studyNodes) {
+        const r = state.ratings[n.id];
+        if (r === "good") good++;
+        else if (r === "miss") miss++;
+      }
+      const txt = document.getElementById("progress-text");
+      if (txt) txt.textContent = `Kész: ${good} / ${total} kártya`;
+      const pg = document.getElementById("prog-good");
+      const pm = document.getElementById("prog-miss");
+      if (pg) pg.style.width = total ? `${(good / total) * 100}%` : "0%";
+      if (pm) pm.style.width = total ? `${(miss / total) * 100}%` : "0%";
+    }
+
+    // Accent-, punctuation-, spelling- & suffix-tolerant Hungarian normalizer
+    function normalizeText(str) {
+      return (str || "")
+        .replace(/\(.*?\)/g, " ") // ignore parenthetical notes like (Trivers, 1971), (Big Five)
+        .toLowerCase()
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .replace(/ly/g, "j")
+        .replace(/y/g, "i")
+        .replace(/sz/g, "s")
+        .replace(/zs/g, "z")
+        .replace(/gy/g, "g")
+        .replace(/ny/g, "n")
+        .replace(/([a-z0-9])\1+/g, "$1") // collapse doubled letters
+        .replace(/[^a-z0-9\s]/g, " ")
+        .replace(/\s+/g, " ")
+        .trim();
+    }
+
+    function levenshteinDistance(a, b) {
+      const m = a.length, n = b.length;
+      if (m === 0) return n;
+      if (n === 0) return m;
+      const dp = Array.from({ length: m + 1 }, () => new Array(n + 1).fill(0));
+      for (let i = 0; i <= m; i++) dp[i][0] = i;
+      for (let j = 0; j <= n; j++) dp[0][j] = j;
+      for (let i = 1; i <= m; i++) {
+        for (let j = 1; j <= n; j++) {
+          const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+          dp[i][j] = Math.min(
+            dp[i - 1][j] + 1,
+            dp[i][j - 1] + 1,
+            dp[i - 1][j - 1] + cost
+          );
+        }
+      }
+      return dp[m][n];
+    }
+
+    function similarityRatio(a, b) {
+      if (!a && !b) return 1;
+      const maxLen = Math.max(a.length, b.length);
+      if (maxLen === 0) return 1;
+      return 1 - levenshteinDistance(a, b) / maxLen;
+    }
+
+    function wordsMatchFuzzy(gw, tw) {
+      if (gw === tw) return true;
+      const minLen = Math.min(gw.length, tw.length);
+      const maxLen = Math.max(gw.length, tw.length);
+      // Reject short fragments like "imp" for "imprinting"
+      if (minLen / maxLen < 0.6) return false;
+      // Prefix / stem match for wrong Hungarian suffixes (ragok)
+      if (minLen >= 4) {
+        const prefixLen = Math.max(4, Math.floor(minLen * 0.78));
+        if (gw.slice(0, prefixLen) === tw.slice(0, prefixLen)) return true;
+      }
+      return similarityRatio(gw, tw) >= 0.7;
+    }
+
+    function checkTitleMatch(userInput, targetTitle) {
+      const g = normalizeText(userInput);
+      const t = normalizeText(targetTitle);
+      if (!g) return false;
+      if (g === t) return true;
+      if (similarityRatio(g, t) >= 0.72) return true;
+
+      const gWords = g.split(" ").filter(w => w.length >= 3);
+      const tWords = t.split(" ").filter(w => w.length >= 3);
+      if (gWords.length === 0) return false;
+
+      // Require user to type at least most of the target words (no 1-word partial cheat on long titles)
+      const matchedTargetCount = tWords.filter(tw => gWords.some(gw => wordsMatchFuzzy(gw, tw))).length;
+      if (matchedTargetCount / tWords.length < 0.7) return false;
+
+      let hits = 0;
+      for (const gw of gWords) {
+        if (tWords.some(tw => wordsMatchFuzzy(gw, tw))) hits++;
+      }
+      return (hits / Math.max(gWords.length, tWords.length)) >= 0.7;
+    }
+
+    // Modal Elements & Logic
+    const modalBackdrop = document.getElementById("modal-backdrop");
+    const userAnswerInput = document.getElementById("user-answer");
+    const checkFeedback = document.getElementById("check-feedback");
+    const hintBox1 = document.getElementById("hint-box-1");
+    const hintBox2 = document.getElementById("hint-box-2");
+    const solutionBox = document.getElementById("solution-box");
+    const assessRow = document.getElementById("assess-row");
+
+    function openModal(nodeId) {
+      const node = nodeById.get(nodeId);
+      if (!node) return;
+      state.activeNodeId = nodeId;
+
+      userAnswerInput.value = "";
+      checkFeedback.style.display = "none";
+      hintBox1.classList.remove("open");
+      hintBox1.innerHTML = "";
+      hintBox2.classList.remove("open");
+      hintBox2.innerHTML = "";
+      solutionBox.innerHTML = renderMarkdown(node.text);
+      solutionBox.classList.remove("open");
+      assessRow.classList.remove("open");
+
+      modalBackdrop.classList.add("open");
+      setTimeout(() => userAnswerInput.focus(), 50);
+
+      if (state.roomCode) {
+        state.locks[nodeId] = { name: state.playerName, ts: Date.now() };
+        broadcastCoopState("lock", { nodeId });
+        renderNodes();
+      }
+    }
+
+    function closeModal() {
+      if (state.activeNodeId && state.locks[state.activeNodeId]?.name === state.playerName) {
+        delete state.locks[state.activeNodeId];
+        if (state.roomCode) broadcastCoopState("unlock", { nodeId: state.activeNodeId });
+      }
+      modalBackdrop.classList.remove("open");
+      state.activeNodeId = null;
+      renderNodes();
+    }
+
+    function closeModal() {
+      modalBackdrop.classList.remove("open");
+      state.activeNodeId = null;
+    }
+
+    document.getElementById("modal-close").addEventListener("click", closeModal);
+    modalBackdrop.addEventListener("click", (e) => {
+      if (e.target === modalBackdrop) closeModal();
+    });
+    window.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && modalBackdrop.classList.contains("open")) closeModal();
+    });
+
+    function runCheck() {
+      const node = nodeById.get(state.activeNodeId);
+      if (!node) return;
+      const targetTitle = extractTitle(node.text);
+      const val = userAnswerInput.value.trim();
+      if (!val) return;
+
+      checkFeedback.style.display = "block";
+      if (checkTitleMatch(val, targetTitle)) {
+        const exact = normalizeText(val) === normalizeText(targetTitle);
+        checkFeedback.style.background = "rgba(34, 197, 94, 0.16)";
+        checkFeedback.style.border = "1px solid var(--green)";
+        checkFeedback.style.color = "#86efac";
+        checkFeedback.textContent = exact
+          ? `✓ Helyes! (${targetTitle})`
+          : `✓ Elfogadva! (Pontos cím: ${targetTitle})`;
+        solutionBox.classList.add("open");
+        assessRow.classList.add("open");
+        state.ratings[node.id] = "good";
+        state.solvers[node.id] = state.playerName;
+        delete state.locks[node.id];
+        saveProgress();
+        broadcastCoopState("solve", { nodeId: node.id });
+        renderNodes();
+      } else {
+        checkFeedback.style.background = "rgba(239, 68, 68, 0.16)";
+        checkFeedback.style.border = "1px solid var(--red)";
+        checkFeedback.style.color = "#fca5a5";
+        checkFeedback.textContent = "✗ Még nem pontos. Próbáld újra, vagy kérj egy tippet!";
+      }
+    }
+
+    document.getElementById("btn-check-answer").addEventListener("click", runCheck);
+    userAnswerInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        runCheck();
+      }
+    });
+
+    // 1. Tipp: Rávezető (tankönyv és fogalomtár alapú, spoilermentes súgók)
+    const CUSTOM_HINTS = {
+      "86d42094b69b7212": "Cosmides és Tooby híres metaforája: az elme nem általános számítógép, hanem sok különálló, területspecifikus célfeladatra szakosodott egységből áll.",
+      "d64f2c8474b9b00d": "Evolúciós történelmünk 99%-át adó vadászó-gyűjtögető közeg és a neolitikus forradalom utáni gyors kulturális változás közti feszültség.",
+      "315516724d12ba68": "Miben erősebbek a férfiak (navigáció, mentális elforgatás) és miben a nők (tárgy- és helymemória, verbalitás), illetve milyen patológiai arányeltérés kapcsolódik hozzá?",
+      "9577b40df57611ed": "A gének és a környezet kölcsönhatásának folyamata (DNS-től a tanulásig), valamint az érzékszervi-motoros érés mint minden viselkedés előfeltétele.",
+      "e8058f2a367a88e3": "Veszélyes inger (pl. kígyó) feldolgozásának kétpályás neurobiológiai modellje a talamuszból az amygdalába.",
+      "7509a72596c6659f": "Darwin egyik alapelve: az evolúció nem ugrásszerű, hanem kis lépésekkel, kumulatívan zajlik (csak mennyiségi különbség van a fajok között).",
+      "d9db2e98cc28e5df": "Darwin 1872-es tézise: az alapvető arckifejezések minden kultúrában azonosak és veleszületettek (Ekman, siket-vak gyerekek).",
+      "7510802f925713f0": "Milyen szinten zajlik valójában a természetes szelekció Dawkins és Williams szerint? Nem a faj vagy a csoport, hanem az allélok szintjén.",
+      "a65280080d5cb5e1": "Genetikailag kanalizált, kritikus/szenzitív periódushoz kötött gyors és tartós bevésődési folyamat.",
+      "f2f3db359f721877": "Az élet első 6–8 évében kialakuló bevésődés, amely miatt felnőttként az ellentétes nemű szülőhöz hasonló partnert választunk.",
+      "416220f4a83c8d25": "Közös gyermekkori együttélés hatására kialakuló szexuális averzió (nemi aktussal szembeni gátlás) a vérfertőzés elkerülésére.",
+      "7aaaa94ed944dba1": "Négykártyás logikai feladat (ha P, akkor Q): társas szerződésként / csalókeresésként 65–80%-os a helyes válasz, absztrakt szabálynál csak 10–25%.",
+      "3fada29c4590ce7a": "6–8 hónapos kortól induló univerzális reakció: a bámuló idegen felnőtt szemére fejelfordítás, szívritmus-emelkedés, anyához menekülés.",
+      "bf49028f16d1a569": "Az anyák 80–85%-ánál (balkezeseknél is!) megfigyelhető egyetemes testtartás-preferencia (szívhang-imprinting / fejelfordítás).",
+      "3d262561a413b985": "Eredetileg gyakorlati, védekező reakcióból (pl. szem védelme) kialakuló, leegyszerűsödött kommunikatív jelzés.",
+      "0510261e3d1279e7": "Lorenz elve: ellentétes érzelmek és motivációk (pl. fenyegetés és békítő szándék) egyidejű keveredése az arcon vagy a viselkedésben.",
+      "32674618a7e7faee": "A korlátozott erőforrások miatti kényszerű átkapcsolás/kompromisszum (pl. jelenlegi vs. jövőbeli, mennyiség vs. minőség).",
+      "6695f925cc3f460d": "Az elfutó szelekció kritikája: ha minden hím megkapja a legvonzóbb jelleget, megszűnik a genetikai variancia, és összeomlik a válogatás.",
+      "c2db6d01d7cf0984": "A párzási sikert növelő tulajdonságok kiválogatódása nemen belüli versengéssel vagy a másik nem választásával.",
+      "2195fae51e722d6e": "Populációbiológiai modell a sok utód + kevés gondozás és a kevés utód + intenzív gondozás stratégiáiról.",
+      "942709136902be53": "Belsky et al. (1991): a gyermekkori családi stressz/apahiány korai éréshez és rövid távú kapcsolatokhoz, a stabilitás késői éréshez vezet.",
+      "49d55aeefd05d05b": "Idegenekkel való tisztességes együttműködés és a potyautasok saját költségen történő megbüntetése közvetlen haszon nélkül is.",
+      "70b3fa3e21e59d8d": "Miért segítünk a másiknak? Mert a szenvedése bennünk kelt kellemetlen distresszt, amitől szabadulni akarunk („önző önzetlenség”).",
+      "7b3c80b4ea2c2c0c": "Batson modellje: valódi együttérzésből fakadó segítség, amelyhez le kell választani a saját érzelmeinket a másikétól.",
+      "fd79a256a710d3b2": "Kedvező feltételek mellett fiú, rossz körülmények között lány utód preferálása (a hímek nagyobb reproduktív varianciája miatt).",
+      "824e489a3841214f": "Az altruista gén továbbterjedésének képlete: B × r > C.",
+      "c5b343e45be0eae6": "Axelrod ismételt fogolydilemma-tornájának győztes stratégiája: barátságos kezdés, megtorlás, majd megbocsátás.",
+      "04e7bb5fbca44130": "Rokonfelismerés saját testi/arcjegyekkel mint sablonnal történő összevetés alapján (pl. Bereczkeiék arcmorf-kísérlete).",
+      "8990cbca614812ae": "Hasonlósági alapon történő párválasztás státusz, kor, intelligencia, külső és gének terén.",
+      "aec1a72bc77e4cdc": "Nem-rokonok közötti, kölcsönösségen alapuló együttműködés (Trivers, 1971).",
+      "651f5833584db007": "A rokonok támogatása közvetetten a saját gének másolatainak továbbadását növeli (Hamilton, 1964).",
+      "29a9ee9193809913": "Viszonzást nem feltételező, részrehajlás nélküli önzetlenség idegenek felé.",
+      "74e343814d3544e7": "Akkor van a legnagyobb szükségünk segítségre (krízisben), amikor a legkevésbé vagyunk képesek viszonozni azt.",
+      "9e57241b573efb18": "Trivers (1974): a szülő minden utódjával 50%-ban, az utód önmagával 100%-ban azonos — ebből fakadó elválasztási és méhen belüli konfliktus.",
+      "b2ad6b83833b23f1": "Matrilineáris társadalmakban, alacsony apasági bizonyosság (p) esetén a nagybácsi a nővére gyermekeit támogatja.",
+      "2081da62610e2a04": "A segítséget nem a kedvezményezett, hanem egy harmadik fél vagy intézmény viszonozza a jó hírnév alapján.",
+      "0b01f790f9230062": "Az önzetlen, drága tett hosszú távon növeli a reputációt és presztízst (kérkedésmodell).",
+      "a9d276776385d0f7": "Az emberi csoportok hierarchikus szintjei a 3–5 fős támogató szövetségtől a ~150 fős neocortex-csoporton át a törzsig.",
+      "9b57f089b309466e": "Veleszületett hajlam a csoport normáival és hiedelmeivel való érzelmi azonosulásra és elköteleződésre.",
+      "8a8e1806d748c7af": "Más néven hiposztazáció: absztrakt eszmék (pl. nemzet, zászló, becsület) valóságos dologként való felfogása.",
+      "55a5e85fbe42fded": "A főemlősöknél endorfinokat felszabadító társas szövetségápolás, amelyet nagyobb embercsoportban a beszéd vált fel.",
+      "7c21b2c01c67f38d": "Erikson fogalma: az etnocentrizmus szélsőséges formája, amikor a rivális csoportot nem is azonos fajhoz tartozónak tekintik.",
+      "a2fed9ecb9f83a10": "Az idegenekkel szembeni bizalmatlanság, ambivalencia és félelem.",
+      "c488da20624862a1": "LeVine és Campbell kettős mércéje: befelé tisztelet és önfeláldozás, kifelé megbélyegzés és erőszak elfogadása.",
+      "1dee06b959684c56": "Fodor (1983) szerint a perceptuális modulok információsan elkülönülnek — a tudatos tudás nem tud beleszólni (pl. Müller–Lyer illúzió).",
+      "c5f870140f67480a": "Csimpánzokra jellemző eredmény-követő tanulás, tükörben történő énfelismerés (Gallup) és manifeszt jelekből való következtetés.",
+      "c0989be434cd0581": "Másoknak belső mentális állapotok (szándék, hit, tudás) tulajdonítása; mérőeszköze a téves vélekedési teszt (4 éves kortól).",
+      "ede0df3785cb4e8d": "Baron-Cohen modellje: ID → EDD → SAM → ToMM fejlődési sorrend.",
+      "89c971f72cd442d9": "ToMM-hiány + részletező észlelés (Happé), amely mellett az intuitív fizika kiváló maradhat.",
+      "7c7ea374320c8e01": "Baron-Cohen & Hammer hipotézise az autizmus nemi arányáról (1:4, ill. 1:9) és az intuitív fizika–pszichológia trade-offjáról.",
+      "ade40ef519e841dc": "Damasio elmélete (Iowa Gambling Task): testi érzelmi jelzések irányítják a hosszú távú döntéseket (vmPFC sérülésnél kiesik).",
+      "d0efdbfb645248f5": "Gigerenzer modellje: az elme nem százalékokra, hanem darabszámokra/gyakoriságokra van hangolva (Linda-probléma).",
+      "3f30b0750903f8b6": "Dunbar nyelveredet-elmélete: a ~150 fős csoport fizikai ápolása az ébrenléti idő 42%-át igényelné.",
+      "959f43162ea547b7": "G. Miller modellje a nyelvről mint udvarlási és fitneszindikátor eszközről (Cyrano- és Seherezádé-effektus)."
+    };
+
+    function getFallbackHint(node) {
+      const targetTitle = extractTitle(node.text);
+      const titleWords = normalizeText(targetTitle).split(" ").filter(w => w.length >= 4);
+      const bodyLines = node.text.split("\n").slice(1).join(" ").replace(/[*_`]/g, "").trim();
+      let snippet = bodyLines.split(/\s+/).filter(Boolean).slice(0, 14).join(" ");
+      // Mask words from the title so the fallback hint doesn't spoil the answer
+      for (const tw of titleWords) {
+        const re = new RegExp(`\\b${tw.slice(0, Math.max(4, tw.length - 2))}[a-záéíóöőúüű]*`, "gi");
+        snippet = snippet.replace(re, "___");
+      }
+      return snippet ? `A leírásból: <em>„${snippet}…”</em>` : "Gondold át, milyen fő irányzathoz vagy elmélethez kapcsolódik ez a kártya!";
+    }
+
+    function getInitialsHint(title) {
+      const words = title.replace(/\(.*?\)/g, "").trim().split(/\s+/).filter(Boolean);
+      return `${words.length} szó (${words.map(w => w[0] + "...").join(" ")})`;
+    }
+
+    document.getElementById("btn-hint-1").addEventListener("click", () => {
+      const node = nodeById.get(state.activeNodeId);
+      if (!node) return;
+      const cat = CATEGORY_LABEL[node.color] || "fogalom";
+      const { parents } = getConnectedContext(node.id);
+      const custom = CUSTOM_HINTS[node.id];
+
+      let prompt = `<strong>${cat}</strong>${parents.length ? ` • Kapcsolódás: <em>${parents[0]}</em>` : ""}<br>`;
+      prompt += custom ? custom : getFallbackHint(node);
+
+      hintBox1.innerHTML = `<strong>💡 Rávezető:</strong> ${prompt}`;
+      hintBox1.classList.add("open");
+    });
+
+    // 2. Tipp: Kulcsszavak + kezdőbetűk / szószám
+    document.getElementById("btn-hint-2").addEventListener("click", () => {
+      const node = nodeById.get(state.activeNodeId);
+      if (!node) return;
+      const targetTitle = extractTitle(node.text);
+      const initials = getInitialsHint(targetTitle);
+      const kws = extractKeywords(node.text, targetTitle);
+      if (kws.length === 0) {
+        hintBox2.innerHTML = `<strong>🔑 Kulcsszavak és kezdőbetűk:</strong> ${initials}`;
+      } else {
+        hintBox2.innerHTML = `<strong>🔑 Segítség:</strong> <em>${initials}</em>
+          <div class="chip-wrap">${kws.map(k => `<span class="chip">${k}</span>`).join("")}</div>`;
+      }
+      hintBox2.classList.add("open");
+    });
+
+    // Megoldás mutatása
+    document.getElementById("btn-show-solution").addEventListener("click", () => {
+      solutionBox.classList.add("open");
+      assessRow.classList.add("open");
+    });
+
+    // Self-assessment buttons
+    document.querySelectorAll("[data-rate]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        if (!state.activeNodeId) return;
+        const rate = btn.getAttribute("data-rate");
+        state.ratings[state.activeNodeId] = rate;
+        if (rate === "good") state.solvers[state.activeNodeId] = state.playerName;
+        delete state.locks[state.activeNodeId];
+        saveProgress();
+        broadcastCoopState("rate", { nodeId: state.activeNodeId, rate });
+        renderNodes();
+        closeModal();
+      });
+    });
+
+    // Co-op Room Join Handler
+    const coopNameInput = document.getElementById("coop-name");
+    const coopRoomInput = document.getElementById("coop-room");
+    const coopStatusPill = document.getElementById("coop-status");
+    document.getElementById("btn-coop-join").addEventListener("click", async () => {
+      const code = (coopRoomInput.value || "").trim().toUpperCase();
+      const name = (coopNameInput.value || "").trim() || "Játékos";
+      state.playerName = name;
+      state.roomCode = code;
+      if (!code) {
+        state.coopConnected = false;
+        coopStatusPill.textContent = "Helyi";
+        return;
+      }
+      setupCoopChannel(code);
+      roomAdapter.onRemoteUpdate = applyRemotePayload;
+      try {
+        state.coopConnected = await roomAdapter.connect(code, name);
+      } catch (e) {
+        state.coopConnected = false;
+      }
+      coopStatusPill.textContent = state.coopConnected ? `Élő: ${code}` : `Szoba: ${code}`;
+      broadcastCoopState("join");
+    });
+
+    // Toolbar Controls
+    document.getElementById("btn-zoom-in").addEventListener("click", () => {
+      const rect = viewport.getBoundingClientRect();
+      const cx = rect.width / 2, cy = rect.height / 2;
+      const newScale = Math.min(2.2, scale * 1.25);
+      tx = cx - (cx - tx) * (newScale / scale);
+      ty = cy - (cy - ty) * (newScale / scale);
+      scale = newScale;
+      applyTransform();
+    });
+    document.getElementById("btn-zoom-out").addEventListener("click", () => {
+      const rect = viewport.getBoundingClientRect();
+      const cx = rect.width / 2, cy = rect.height / 2;
+      const newScale = Math.max(0.05, scale * 0.8);
+      tx = cx - (cx - tx) * (newScale / scale);
+      ty = cy - (cy - ty) * (newScale / scale);
+      scale = newScale;
+      applyTransform();
+    });
+    document.getElementById("btn-reset-view").addEventListener("click", resetView);
+
+    const resetBar = document.getElementById("reset-bar");
+    document.getElementById("btn-reset-progress").addEventListener("click", () => {
+      resetBar.classList.add("open");
+    });
+    document.getElementById("btn-cancel-reset").addEventListener("click", () => {
+      resetBar.classList.remove("open");
+    });
+    document.getElementById("btn-confirm-reset").addEventListener("click", () => {
+      state.ratings = {};
+      state.solvers = {};
+      state.locks = {};
+      saveProgress();
+      broadcastCoopState("reset");
+      renderNodes();
+      resetBar.classList.remove("open");
+    });
+
+    // Initialize
+    window.addEventListener("load", () => {
+      renderGroups();
+      renderEdges();
+      renderNodes();
+      resetView();
+    });
+  </script>
+</body>
+</html>
