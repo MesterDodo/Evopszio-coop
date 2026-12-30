@@ -347,6 +347,16 @@
       flex-direction: column;
       gap: 14px;
     }
+    @media (max-width: 600px) {
+      #modal-backdrop { padding: 8px; }
+      #modal {
+        max-height: calc(100vh - 16px);
+        max-height: calc(100dvh - 16px);
+        padding: 16px;
+        border-radius: 12px;
+      }
+      #user-answer { font-size: 16px; }
+    }
     .modal-header {
       display: flex;
       align-items: flex-start;
@@ -1893,7 +1903,9 @@
       assessRow.classList.remove("open");
 
       modalBackdrop.classList.add("open");
-      setTimeout(() => userAnswerInput.focus(), 50);
+      if (window.matchMedia("(pointer: fine)").matches) {
+        setTimeout(() => userAnswerInput.focus(), 50);
+      }
 
       if (state.roomCode) {
         state.locks[nodeId] = { name: state.playerName, ts: Date.now() };
