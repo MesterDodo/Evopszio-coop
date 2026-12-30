@@ -591,7 +591,7 @@
       <button class="tb-btn danger" id="btn-reset-progress">Visszaállítás</button>
     </div>
 
-    <div class="coop-controls" title="Azonos böngészőben/eszközön BroadcastChannel-lel azonnal szinkronizál; külső gépekhez kösd be a roomAdapter-t.">
+    <div class="coop-controls" title="Co-op szinkronizálás Supabase Realtime-mal, szobánkénti mentéssel.">
       <input type="text" id="coop-name" class="coop-input" placeholder="Neved" maxlength="16" />
       <input type="text" id="coop-room" class="coop-input" placeholder="Szobakód" maxlength="16" />
       <button class="tb-btn" id="btn-coop-join">Co-op</button>
@@ -659,6 +659,7 @@
     <button class="btn" id="btn-cancel-reset">Mégse</button>
   </div>
 
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script>
     // Embedded Obsidian Canvas Data (!Evopszicho_terkep_javitott.canvas)
     const CANVAS_DATA = {
@@ -1366,13 +1367,77 @@
       updateProgressUI();
     }
 
-    // Lightweight Co-op Sync Layer (BroadcastChannel for same-browser tabs + pluggable external adapter)
+    // Co-op Sync Layer (BroadcastChannel for same-browser tabs + Supabase for shared rooms)
     let coopChannel = null;
+    const SUPABASE_URL = "https://ylvqwiscsluwfzuerhgw.supabase.com";
+    const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_OJOZPk6p9tKeOU2VTQhBFA_Ch5qNqnv";
+    const supabaseClient = window.supabase?.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+
     const roomAdapter = {
-      // Ide köthető be ingyenes Supabase Realtime / Firebase / PeerJS szinkronizálás
       onRemoteUpdate: null,
-      connect(roomCode, playerName) { return Promise.resolve(false); },
-      publish(payload) {}
+      channel: null,
+      async disconnect() {
+        const channel = this.channel;
+        this.channel = null;
+        if (channel && supabaseClient) await supabaseClient.removeChannel(channel);
+      },
+      async connect(roomCode) {
+        if (!supabaseClient) throw new Error("A Supabase klienskönyvtár nem töltődött be.");
+        await this.disconnect();
+        return new Promise((resolve, reject) => {
+          let settled = false;
+          let initializing = true;
+          const pendingPayloads = [];
+          this.channel = supabaseClient
+            .channel(`evopszicho-room:${roomCode}`, { config: { broadcast: { self: false } } })
+            .on("broadcast", { event: "state" }, ({ payload }) => {
+              if (payload?.room !== roomCode) return;
+              if (initializing) pendingPayloads.push(payload);
+              else this.onRemoteUpdate?.(payload);
+            })
+            .subscribe(async (status) => {
+              if (status === "SUBSCRIBED" && !settled) {
+                settled = true;
+                try {
+                  const { data, error } = await supabaseClient.rpc("merge_coop_room_state", {
+                    p_room_code: roomCode,
+                    p_payload: {
+                      type: "seed",
+                      ratings: state.ratings,
+                      solvers: state.solvers,
+                      locks: state.locks
+                    }
+                  });
+                  if (error) throw error;
+                  if (data) this.onRemoteUpdate?.(data);
+                  initializing = false;
+                  for (const payload of pendingPayloads) this.onRemoteUpdate?.(payload);
+                  resolve(true);
+                } catch (error) {
+                  initializing = false;
+                  void this.disconnect();
+                  reject(error);
+                }
+              } else if (!settled && ["CHANNEL_ERROR", "TIMED_OUT", "CLOSED"].includes(status)) {
+                settled = true;
+                void this.disconnect();
+                reject(new Error(`Supabase Realtime kapcsolat: ${status}`));
+              }
+            });
+        });
+      },
+      async publish(payload) {
+        if (!this.channel || !supabaseClient) return;
+        const [rpcResult, sendStatus] = await Promise.all([
+          supabaseClient.rpc("merge_coop_room_state", {
+            p_room_code: payload.room,
+            p_payload: payload
+          }),
+          this.channel.send({ type: "broadcast", event: "state", payload })
+        ]);
+        if (rpcResult.error) throw rpcResult.error;
+        if (sendStatus !== "ok") throw new Error(`Supabase Realtime küldési hiba: ${sendStatus}`);
+      }
     };
 
     function broadcastCoopState(type, extra = {}) {
@@ -1390,15 +1455,29 @@
         coopChannel.postMessage(payload);
       }
       if (state.coopConnected) {
-        roomAdapter.publish(payload);
+        roomAdapter.publish(payload).catch((error) => {
+          console.error("Supabase szinkronizálási hiba:", error);
+          const status = document.getElementById("coop-status");
+          if (status) status.textContent = `Hiba: ${state.roomCode}`;
+        });
       }
     }
 
     function applyRemotePayload(payload) {
       if (!payload || (state.roomCode && payload.room !== state.roomCode)) return;
-      if (payload.ratings) state.ratings = { ...state.ratings, ...payload.ratings };
+      if (payload.type === "sync_request") {
+        broadcastCoopState("sync_response");
+        return;
+      }
+      if (payload.type === "reset") {
+        state.ratings = {};
+        state.solvers = {};
+        state.locks = {};
+      } else if (payload.ratings) {
+        state.ratings = { ...state.ratings, ...payload.ratings };
+      }
       if (payload.solvers) state.solvers = { ...state.solvers, ...payload.solvers };
-      if (payload.locks) state.locks = payload.locks;
+      if (payload.type !== "reset" && payload.locks) state.locks = payload.locks;
       saveProgress();
       renderNodes();
     }
@@ -2023,18 +2102,30 @@
       state.playerName = name;
       state.roomCode = code;
       if (!code) {
+        await roomAdapter.disconnect();
+        if (coopChannel) {
+          coopChannel.close();
+          coopChannel = null;
+        }
         state.coopConnected = false;
         coopStatusPill.textContent = "Helyi";
         return;
       }
-      setupCoopChannel(code);
+      state.coopConnected = false;
       roomAdapter.onRemoteUpdate = applyRemotePayload;
+      setupCoopChannel(code);
+      let connectionFailed = false;
       try {
         state.coopConnected = await roomAdapter.connect(code, name);
-      } catch (e) {
+      } catch (error) {
+        console.error("Supabase csatlakozási hiba:", error);
         state.coopConnected = false;
+        connectionFailed = true;
       }
-      coopStatusPill.textContent = state.coopConnected ? `Élő: ${code}` : `Szoba: ${code}`;
+      coopStatusPill.textContent = state.coopConnected
+        ? `Élő: ${code}`
+        : connectionFailed ? `Hiba: ${code}` : `Szoba: ${code}`;
+      if (state.coopConnected) broadcastCoopState("sync_request");
       broadcastCoopState("join");
     });
 
